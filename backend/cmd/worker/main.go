@@ -55,13 +55,13 @@ func run() int {
 		log.Error("startup_failed", "error_code", "DB_CONFIG_INVALID", "message", err.Error())
 		return 1
 	}
-	results, err := migrations.Apply(ctx, db)
+	// 迁移由独立的一次性服务执行；worker 只校验版本，避免与 api 抢跑 DDL。
+	verifyCtx, verifyCancel := context.WithTimeout(ctx, 5*time.Second)
+	err = migrations.Verify(verifyCtx, db)
+	verifyCancel()
 	if err != nil {
-		log.Error("startup_failed", "error_code", "MIGRATION_FAILED", "message", err.Error())
+		log.Error("startup_failed", "error_code", "MIGRATION_NOT_READY", "message", err.Error())
 		return 1
-	}
-	for _, result := range results {
-		log.Info("migration", "version", result.Version, "status", result.Status)
 	}
 	uploads, err := filepath.Abs(cfg.UploadsDir)
 	if err != nil {
@@ -81,9 +81,26 @@ func run() int {
 		return 1
 	}
 	log.Info("worker_started")
-	if err = app.RunWorker(ctx); err != nil && !errors.Is(err, context.Canceled) {
-		log.Error("worker_failed", "error_code", "WORKER_FAILED", "message", err.Error())
-		return 1
+	done := make(chan error, 1)
+	go func() { done <- app.RunWorker(ctx) }()
+	select {
+	case err = <-done:
+		if err != nil && !errors.Is(err, context.Canceled) {
+			log.Error("worker_failed", "error_code", "WORKER_FAILED", "message", err.Error())
+			return 1
+		}
+	case <-ctx.Done():
+		log.Info("worker_stopping", "timeout_seconds", int(cfg.WorkerShutdownTimeout/time.Second))
+		select {
+		case err = <-done:
+			if err != nil && !errors.Is(err, context.Canceled) {
+				log.Error("worker_failed", "error_code", "WORKER_FAILED", "message", err.Error())
+				return 1
+			}
+		case <-time.After(cfg.WorkerShutdownTimeout):
+			log.Error("shutdown_failed", "error_code", "SHUTDOWN_TIMEOUT")
+			return 1
+		}
 	}
 	log.Info("worker_stopped")
 	return 0

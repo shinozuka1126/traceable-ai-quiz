@@ -66,7 +66,7 @@ func TestOpenAPIMatchesRoutes(t *testing.T) {
 		implemented[spec.Method+" "+spec.Pattern] = true
 	}
 	// 骨架运维入口不属于基础平台 routes()，但必须在同一份契约中。
-	for _, key := range []string{"GET /health", "GET /api/health", "GET /api/openapi.json"} {
+	for _, key := range []string{"GET /health", "GET /api/health", "GET /api/healthz", "GET /api/readyz", "GET /api/openapi.json"} {
 		implemented[key] = true
 	}
 	documented := map[string]bool{}
@@ -89,7 +89,7 @@ func TestOpenAPIMatchesRoutes(t *testing.T) {
 	if len(missing) > 0 || len(extra) > 0 {
 		t.Fatalf("契约与路由不一致\n  实现有而文档缺: %v\n  文档有而实现无: %v", missing, extra)
 	}
-	if len(implemented) != 40 {
+	if len(implemented) != 42 {
 		t.Fatalf("操作数量变化时应同步更新本断言：实际 %d 个", len(implemented))
 	}
 }

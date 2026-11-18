@@ -11,6 +11,7 @@
     "security:test": "node --test scripts/go-security.test.mjs",
     "test:skeleton": "node scripts/skeleton-smoke.mjs",
     "test:browser": "node scripts/browser-smoke.mjs",
+    "test:sse": "node scripts/task14-sse-probe.mjs",
     "spec:list": "openspec list",
     "spec:status": "openspec status --change define-traceable-quiz-platform",
     "spec:validate": "openspec validate --all --strict"

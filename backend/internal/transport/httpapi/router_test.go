@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http/httptest"
 	"strings"
@@ -13,12 +14,13 @@ import (
 
 func TestNormalFailureBoundaryRoutes(t *testing.T) {
 	var logs bytes.Buffer
-	handler := New(health.New("fixture", "test"), logging.New(&logs, "api", "test", "fixture", "INFO"))
+	handler := New(health.New("fixture", "test"), logging.New(&logs, "api", "test", "fixture", "INFO"), nil)
 	for _, tc := range []struct {
 		method, path, code string
 		status             int
 	}{
-		{"GET", "/health", "", 200}, {"GET", "/api/health", "", 200},
+		{"GET", "/health", "", 200}, {"GET", "/api/health", "", 200}, {"GET", "/api/healthz", "", 200},
+		{"GET", "/api/readyz", "PLATFORM_DISABLED", 503},
 		{"GET", "/api/openapi.json", "", 200}, {"POST", "/health", "METHOD_NOT_ALLOWED", 405},
 		{"GET", "/missing-resource", "NOT_FOUND", 404}, {"GET", "/api/classes/C1/quiz/runs", "UNAUTHENTICATED", 401},
 		{"GET", "/health?token=never-log-this", "VALIDATION_ERROR", 422},
@@ -44,6 +46,46 @@ func TestNormalFailureBoundaryRoutes(t *testing.T) {
 	if strings.Contains(logs.String(), "never-log-this") {
 		t.Fatal("credential leaked into logs")
 	}
+}
+
+func TestReadyProbeReportsDependencyChecks(t *testing.T) {
+	var logs bytes.Buffer
+	handler := New(health.New("fixture", "test"), logging.New(&logs, "api", "test", "fixture", "INFO"), stubReadiness{
+		checks: map[string]string{"mysql": "unavailable", "migrations": "not_ready", "qdrant": "ok"},
+	})
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest("GET", "/api/readyz", nil))
+	if rec.Code != 503 {
+		t.Fatalf("readyz got %d", rec.Code)
+	}
+	var body struct {
+		Code   string            `json:"code"`
+		Checks map[string]string `json:"checks"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Code != "DEPENDENCY_UNAVAILABLE" || body.Checks["mysql"] != "unavailable" {
+		t.Fatalf("unexpected readyz body: %+v", body)
+	}
+
+	handler = New(health.New("fixture", "test"), logging.New(&logs, "api", "test", "fixture", "INFO"), stubReadiness{
+		checks: map[string]string{"mysql": "ok", "migrations": "ok", "qdrant": "ok"}, ready: true,
+	})
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest("GET", "/api/readyz", nil))
+	if rec.Code != 200 {
+		t.Fatalf("readyz got %d", rec.Code)
+	}
+}
+
+type stubReadiness struct {
+	checks map[string]string
+	ready  bool
+}
+
+func (s stubReadiness) Ready(context.Context) (map[string]string, bool) {
+	return s.checks, s.ready
 }
 
 func TestContractAndRoutesBidirectional(t *testing.T) {

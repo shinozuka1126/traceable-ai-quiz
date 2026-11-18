@@ -3,6 +3,9 @@
 import http from 'node:http'
 
 const port = Number(process.env.GATEWAY_PORT ?? 8082)
+const streamDelay = Number(process.env.GATEWAY_STREAM_DELAY_MS ?? 5)
+const streamChunk = Number(process.env.GATEWAY_STREAM_CHUNK ?? 8)
+const embedDelay = Number(process.env.GATEWAY_EMBED_DELAY_MS ?? 0)
 const log = (event, fields = {}) => console.log(JSON.stringify({ event, ...fields }))
 let available = true
 
@@ -39,6 +42,10 @@ const server = http.createServer(async (request, response) => {
 
   if (request.url === '/embeddings') {
     const inputs = Array.isArray(body.input) ? body.input : [String(body.input ?? '')]
+    if (embedDelay > 0) {
+      log('embed_slow', { count: inputs.length, delay_ms: embedDelay })
+      await new Promise(resolve => setTimeout(resolve, embedDelay))
+    }
     const data = inputs.map((text, index) => {
       const value = Array.from(String(text))
       return {
@@ -62,10 +69,10 @@ const server = http.createServer(async (request, response) => {
       log('chat_stream', { messages: messages.length })
       response.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' })
       const pieces = Array.from(answer)
-      for (let index = 0; index < pieces.length; index += 8) {
-        const delta = pieces.slice(index, index + 8).join('')
+      for (let index = 0; index < pieces.length; index += streamChunk) {
+        const delta = pieces.slice(index, index + streamChunk).join('')
         response.write(`data: ${JSON.stringify({ choices: [{ delta: { content: delta }, index: 0 }] })}\n\n`)
-        await new Promise(resolve => setTimeout(resolve, 5))
+        await new Promise(resolve => setTimeout(resolve, streamDelay))
       }
       response.write('data: [DONE]\n\n')
       response.end()

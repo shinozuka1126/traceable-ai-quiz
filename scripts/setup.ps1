@@ -1,5 +1,6 @@
-﻿# 任务 1.3 本机初始化：只在 .env 不存在时创建，绝不覆盖既有配置。
+# 任务 1.4 本机初始化：只在 .env 不存在时创建，绝不覆盖既有配置。
 # 生成随机数据库与管理员口令；真实网关密钥仍由使用者手工填写。
+# 五服务部署需手工把 DATABASE_URL 的主机设为 mysql，见 .env.example 注释。
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $envPath = Join-Path $root '.env'

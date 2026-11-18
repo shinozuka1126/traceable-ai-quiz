@@ -14,11 +14,13 @@ type Config struct {
 	Env, Name, Version, Commit, LogLevel, ListenHost, APIHost                                  string
 	APIPort, WebPort                                                                           int
 	ReadTimeout, WriteTimeout, IdleTimeout, ShutdownTimeout, ProxyTimeout, ProxyConnectTimeout time.Duration
+	WorkerShutdownTimeout                                                                      time.Duration
 	// 基础平台配置。DatabaseURL 为空时保留纯骨架模式，不连接数据库。
 	DatabaseURL, UploadsDir, AdminUsername, AdminPassword, AppOrigin string
 	KnowledgeEnabled, CookieSecure, SeedEnabled                      bool
 	SeedDir, SeedClassName, EmbeddingProfileID                       string
 	EmbeddingDimensions                                              int
+	QdrantURL, QdrantAPIKey                                          string
 }
 
 var hostPattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$`)
@@ -89,6 +91,13 @@ func Load(get func(string) string, web bool) (Config, error) {
 	if err != nil {
 		return c, err
 	}
+	// worker 停机预算是独立目标（20 秒）；缺省时仍按 20 秒，不要求既有环境模板先升级。
+	c.WorkerShutdownTimeout = 20 * time.Second
+	if raw := strings.TrimSpace(get("WORKER_SHUTDOWN_TIMEOUT_SECONDS")); raw != "" {
+		if c.WorkerShutdownTimeout, err = seconds(get, "WORKER_SHUTDOWN_TIMEOUT_SECONDS", 1, 30); err != nil {
+			return c, err
+		}
+	}
 	if !web {
 		c.DatabaseURL = strings.TrimSpace(get("DATABASE_URL"))
 		c.UploadsDir = strings.TrimSpace(get("UPLOAD_DIR"))
@@ -125,6 +134,9 @@ func Load(get func(string) string, web bool) (Config, error) {
 		if c.EmbeddingProfileID == "" {
 			c.EmbeddingProfileID = "gateway-embedding-v1"
 		}
+		// 就绪探针只读取该地址并请求 /readyz，不经过网关，不产生付费推理。
+		c.QdrantURL = strings.TrimRight(strings.TrimSpace(get("QDRANT_URL")), "/")
+		c.QdrantAPIKey = strings.TrimSpace(get("QDRANT_API_KEY"))
 		if c.EmbeddingDimensions, err = number(get, "EMBEDDING_DIMENSIONS", 1, 65536); err != nil && get("EMBEDDING_DIMENSIONS") != "" {
 			return c, err
 		}

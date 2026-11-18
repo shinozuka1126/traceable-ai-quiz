@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/rand"
 	"embed"
 	"encoding/hex"
@@ -16,7 +17,14 @@ import (
 //go:embed openapi.json
 var contract embed.FS
 
-var PublicRoutes = map[string]string{"/health": "get", "/api/health": "get", "/api/openapi.json": "get"}
+var PublicRoutes = map[string]string{
+	"/health": "get", "/api/health": "get", "/api/healthz": "get", "/api/readyz": "get", "/api/openapi.json": "get",
+}
+
+// Readiness 返回各依赖检查项与整体就绪状态；nil 表示未配置基础平台。
+type Readiness interface {
+	Ready(context.Context) (map[string]string, bool)
+}
 
 type apiError struct {
 	Code      string `json:"code"`
@@ -48,7 +56,7 @@ func (w *statusWriter) Flush() {
 // Unwrap 支持 http.ResponseController 访问底层连接。
 func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
-func New(service health.Service, log *slog.Logger, business ...Business) http.Handler {
+func New(service health.Service, log *slog.Logger, ready Readiness, business ...Business) http.Handler {
 	var platform Business
 	if len(business) > 0 {
 		platform = business[0]
@@ -93,6 +101,26 @@ func New(service health.Service, log *slog.Logger, business ...Business) http.Ha
 		if r.URL.Path == "/api/openapi.json" {
 			data, _ := contract.ReadFile("openapi.json")
 			_, _ = out.Write(data)
+			return
+		}
+		if r.URL.Path == "/api/readyz" {
+			if ready == nil {
+				out.WriteHeader(http.StatusServiceUnavailable)
+				_ = json.NewEncoder(out).Encode(map[string]any{
+					"code": "PLATFORM_DISABLED", "message": "基础平台未配置", "request_id": requestID,
+					"checks": map[string]string{"mysql": "not_configured", "migrations": "not_configured", "qdrant": "not_configured"},
+				})
+				return
+			}
+			checks, ok := ready.Ready(r.Context())
+			if !ok {
+				out.WriteHeader(http.StatusServiceUnavailable)
+				_ = json.NewEncoder(out).Encode(map[string]any{
+					"code": "DEPENDENCY_UNAVAILABLE", "message": "依赖服务未就绪", "request_id": requestID, "checks": checks,
+				})
+				return
+			}
+			_ = json.NewEncoder(out).Encode(map[string]any{"status": "ready", "checks": checks})
 			return
 		}
 		_ = json.NewEncoder(out).Encode(service.Status())

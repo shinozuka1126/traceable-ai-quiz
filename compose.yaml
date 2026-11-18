@@ -28,7 +28,7 @@ x-platform-env: &platform-env
   APP_ORIGIN: ${APP_ORIGIN:-http://localhost:18080}
   COOKIE_SECURE: ${COOKIE_SECURE:-false}
   KNOWLEDGE_ENABLED: ${KNOWLEDGE_ENABLED:-false}
-  QDRANT_URL: ${QDRANT_URL:-}
+  QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
   QDRANT_COLLECTION: ${QDRANT_COLLECTION:-knowledge_chunks}
   EMBEDDING_PROFILE_ID: ${EMBEDDING_PROFILE_ID:-gateway-embedding-v1}
   EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1024}
@@ -52,6 +52,32 @@ x-health: &health
   start_period: ${HEALTHCHECK_START_PERIOD:?缺少 HEALTHCHECK_START_PERIOD}
 
 services:
+  # 一次性迁移阶段：只在 --profile platform 下启动，成功退出后才允许 api/worker 启动。
+  migrate:
+    profiles: ["platform"]
+    image: ${COMPOSE_PROJECT_NAME}-api:${APP_VERSION}
+    build:
+      <<: *build
+      target: api
+    command: ["-migrate"]
+    environment:
+      <<: [*common-env, *platform-env]
+      # 迁移进程不监听端口，但共用配置校验器，需提供公共 HTTP 字段。
+      API_LISTEN_HOST: ${API_LISTEN_HOST:?缺少 API_LISTEN_HOST}
+      HTTP_READ_TIMEOUT_SECONDS: ${HTTP_READ_TIMEOUT_SECONDS:?缺少 HTTP_READ_TIMEOUT_SECONDS}
+      HTTP_WRITE_TIMEOUT_SECONDS: ${HTTP_WRITE_TIMEOUT_SECONDS:?缺少 HTTP_WRITE_TIMEOUT_SECONDS}
+      HTTP_IDLE_TIMEOUT_SECONDS: ${HTTP_IDLE_TIMEOUT_SECONDS:?缺少 HTTP_IDLE_TIMEOUT_SECONDS}
+      SEED_ENABLED: "false"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+
   api:
     image: ${COMPOSE_PROJECT_NAME}-api:${APP_VERSION}
     build:
@@ -65,13 +91,26 @@ services:
       HTTP_IDLE_TIMEOUT_SECONDS: ${HTTP_IDLE_TIMEOUT_SECONDS:?缺少 HTTP_IDLE_TIMEOUT_SECONDS}
     volumes:
       - uploads:/app/uploads
+    # required:false 让 default 骨架模式忽略未启用的 platform 依赖；platform 模式则等待依赖就绪与迁移完成。
+    depends_on:
+      mysql:
+        condition: service_healthy
+        required: false
+      qdrant:
+        condition: service_healthy
+        required: false
+      migrate:
+        condition: service_completed_successfully
+        required: false
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    restart: unless-stopped
     stop_grace_period: ${STOP_GRACE_PERIOD:?缺少 STOP_GRACE_PERIOD}
     healthcheck:
       <<: *health
       test: [CMD, /app/api, -healthcheck]
+      start_period: ${API_HEALTHCHECK_START_PERIOD:-30s}
   web:
     image: ${COMPOSE_PROJECT_NAME}-web:${APP_VERSION}
     build:
@@ -99,8 +138,8 @@ services:
       <<: *health
       test: [CMD-SHELL, 'wget -q -O /dev/null "http://127.0.0.1:$$WEB_LISTEN_PORT/health"']
 
-  # 以下三个服务只在 --profile platform 下启动，默认骨架验收不会拉取 MySQL/Qdrant。
-  # 任务 1.4 负责把依赖等待、就绪探针与开关矩阵补齐；当前 api/worker 以重启等待数据库。
+  # mysql/qdrant/worker/migrate 只在 --profile platform 下启动，默认骨架验收不会拉取依赖镜像。
+  # 启动顺序由 depends_on 固定：依赖健康 → migrate 成功退出 → api/worker → web。
   mysql:
     profiles: ["platform"]
     image: ${MYSQL_IMAGE:?缺少 MYSQL_IMAGE}
@@ -148,15 +187,27 @@ services:
       HTTP_READ_TIMEOUT_SECONDS: ${HTTP_READ_TIMEOUT_SECONDS:?缺少 HTTP_READ_TIMEOUT_SECONDS}
       HTTP_WRITE_TIMEOUT_SECONDS: ${HTTP_WRITE_TIMEOUT_SECONDS:?缺少 HTTP_WRITE_TIMEOUT_SECONDS}
       HTTP_IDLE_TIMEOUT_SECONDS: ${HTTP_IDLE_TIMEOUT_SECONDS:?缺少 HTTP_IDLE_TIMEOUT_SECONDS}
+      WORKER_SHUTDOWN_TIMEOUT_SECONDS: ${WORKER_SHUTDOWN_TIMEOUT_SECONDS:-20}
       SEED_ENABLED: "false"
     volumes:
       - uploads:/app/uploads:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+        required: false
+      qdrant:
+        condition: service_healthy
+        required: false
+      migrate:
+        condition: service_completed_successfully
+        required: false
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     restart: unless-stopped
+    stop_grace_period: 30s
 
 volumes:
   mysql-data:

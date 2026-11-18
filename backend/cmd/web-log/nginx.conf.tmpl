@@ -9,6 +9,12 @@ http {
         "" $request_id;
         default $upstream_http_x_request_id;
     }
+    # nginx 会把上游的 X-Accel-Buffering 当作控制头消费掉；对 SSE 响应显式回写，
+    # 让调用方能验证代理层未开启缓冲。非 SSE 响应值为空，不添加该头。
+    map $upstream_http_content_type $sse_no_buffer {
+        default "";
+        ~*text/event-stream "no";
+    }
     log_format json escape=json '{"event":"http_request","request_id":"$trace_id","method":"$request_method","path":"$uri","status":$status,"duration_seconds":$request_time}';
     access_log /dev/stdout json;
     client_body_temp_path /tmp/client;
@@ -17,6 +23,12 @@ http {
     uwsgi_temp_path /tmp/uwsgi;
     scgi_temp_path /tmp/scgi;
     server_tokens off;
+    # Docker 内嵌 DNS：api 容器重建后地址会变，必须按 TTL 重新解析而不是缓存启动时的 IP。
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    upstream api_backend {
+        zone api_backend 64k;
+        server {{.APIHost}}:{{.APIPort}} resolve;
+    }
     server {
         listen {{.WebPort}};
         root /usr/share/nginx/html;
@@ -24,6 +36,7 @@ http {
         add_header X-Content-Type-Options nosniff always;
         add_header X-Frame-Options SAMEORIGIN always;
         add_header Referrer-Policy same-origin always;
+        add_header X-Accel-Buffering $sse_no_buffer always;
         proxy_connect_timeout {{.ConnectSeconds}}s;
         proxy_read_timeout {{.ProxySeconds}}s;
         proxy_send_timeout {{.ProxySeconds}}s;
@@ -49,13 +62,16 @@ http {
             proxy_request_buffering off;
             proxy_http_version 1.1;
             proxy_set_header Connection "";
+            # 保留 API 的 503 错误体（含 readyz checks 与 request_id）；连接失败仍由
+            # server 级 error_page 转成 JSON，不能把两者混成同一个通用错误。
+            proxy_intercept_errors off;
             proxy_read_timeout 300s;
             proxy_send_timeout 300s;
-            proxy_pass http://{{.APIHost}}:{{.APIPort}};
+            proxy_pass http://api_backend;
         }
         location / {
             proxy_set_header Host $host;
-            proxy_pass http://{{.APIHost}}:{{.APIPort}};
+            proxy_pass http://api_backend;
         }
     }
 }

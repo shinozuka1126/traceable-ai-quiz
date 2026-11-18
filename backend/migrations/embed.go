@@ -98,6 +98,48 @@ func Apply(ctx context.Context, db *sql.DB) ([]Result, error) {
 	return results, nil
 }
 
+// Verify 只读校验启动时所需的迁移是否全部应用且文件哈希一致，不执行任何 DDL。
+// 独立迁移服务先写库，api/worker 启动时用本函数确认迁移阶段已经完成。
+func Verify(ctx context.Context, db *sql.DB) error {
+	names, err := fs.Glob(files, "*.sql")
+	if err != nil {
+		return err
+	}
+	sort.Strings(names)
+	rows, err := db.QueryContext(ctx, `SELECT version, sha256 FROM schema_migrations`)
+	if err != nil {
+		return fmt.Errorf("MIGRATION_NOT_READY: %w", err)
+	}
+	defer rows.Close()
+	recorded := map[string]string{}
+	for rows.Next() {
+		var version, hash string
+		if err = rows.Scan(&version, &hash); err != nil {
+			return err
+		}
+		recorded[version] = hash
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	for _, name := range names {
+		body, readErr := files.ReadFile(name)
+		if readErr != nil {
+			return readErr
+		}
+		sum := sha256.Sum256(body)
+		want := hex.EncodeToString(sum[:])
+		got, ok := recorded[name]
+		if !ok {
+			return fmt.Errorf("MIGRATION_NOT_READY: %s has not been applied", name)
+		}
+		if got != want {
+			return fmt.Errorf("MIGRATION_CHECKSUM_MISMATCH: %s recorded %s, file is %s", name, got, want)
+		}
+	}
+	return nil
+}
+
 func applyFile(ctx context.Context, conn *sql.Conn, name string) (Result, error) {
 	body, err := files.ReadFile(name)
 	if err != nil {

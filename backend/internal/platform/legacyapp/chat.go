@@ -349,6 +349,11 @@ func (a *App) sendChatMessage(w http.ResponseWriter, r *http.Request, u *User) e
 	if !ok {
 		return fail(500, "当前服务器不支持流式返回")
 	}
+	// 服务端全局 WriteTimeout（默认 10 秒）会截断长回答；仅对这条 SSE 响应把写截止时间
+	// 延长到流式预算之外，心跳仍每 15 秒刷新，nginx 读超时同为 300 秒。
+	if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(chatStreamDeadline + 10*time.Second)); err != nil {
+		log.Printf("knowledge chat: 无法延长流式写超时: %v", err)
+	}
 	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Accel-Buffering", "no")

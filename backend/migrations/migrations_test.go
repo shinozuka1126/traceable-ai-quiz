@@ -194,3 +194,20 @@ func TestAppliedFileIsAppendOnly(t *testing.T) {
 		t.Fatalf("已应用文件哈希变化必须失败，实际 %v", err)
 	}
 }
+
+func TestVerifyReflectsAppliedMigrations(t *testing.T) {
+	db, ctx := migrationDB(t)
+	if err := Verify(ctx, db); err == nil {
+		t.Fatal("空库不应通过迁移就绪校验")
+	}
+	apply(t, db, ctx)
+	if err := Verify(ctx, db); err != nil {
+		t.Fatalf("迁移全部应用后应通过校验: %v", err)
+	}
+	if _, err := db.ExecContext(ctx, `DELETE FROM schema_migrations WHERE version='002_chunk_note.sql'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := Verify(ctx, db); err == nil {
+		t.Fatal("缺少已应用迁移时不应通过校验")
+	}
+}
