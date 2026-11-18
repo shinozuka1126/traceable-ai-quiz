@@ -7,6 +7,8 @@
     "api:sync": "node scripts/sync-openapi.mjs",
     "api:check": "node scripts/sync-openapi.mjs --check",
     "check": "node scripts/check.mjs",
+    "security:go": "node scripts/go-security.mjs",
+    "security:test": "node --test scripts/go-security.test.mjs",
     "test:skeleton": "node scripts/skeleton-smoke.mjs",
     "test:browser": "node scripts/browser-smoke.mjs",
     "spec:list": "openspec list",
