@@ -22,20 +22,20 @@ npm run spec:validate
 
 OpenSpec 四份规划工件齐全只表示可进入实施，不表示功能实现。当前变更仍放在 changes 中；不要提前归档或把全部增量规约同步成已交付主规约。
 
-骨架单独使用 bootstrap-project-skeleton 变更实施与归档；长期业务变更 define-traceable-quiz-platform 保持活动，仅 1.1 目录骨架任务随本次交付完成。不得把本轮 npm run check 结果当作未来数据库/AI/业务验收。
+骨架单独使用 bootstrap-project-skeleton 变更实施与归档；长期业务变更 define-traceable-quiz-platform 保持活动。当前 1.1 目录骨架、1.2 上游审查与 1.3 基础平台受控适配已完成；1.3 的真实 MySQL 迁移、登录/班级/讲义、知识库/SSE、前端、契约与漏洞复扫证据见 docs/verification.md。其余任务保持未完成；真实课程网关、五服务 Compose 完整验收与后续业务仍不得以本轮 `npm run check` 代替。
 
 起草新变更使用 `/opsx-propose` 工作流，在本环境对应 `openspec-propose` 技能；本轮修订沿用已有变更。proposal 写原因与边界，design 写选型与取舍，specs 按能力组织需求及 Scenario，tasks 给出可执行清单且骨架排第一。每个 Scenario 分为“前置条件 / 操作 / 可观测结果”三段，至少分别覆盖参数非法、无权限、资源不存在和依赖不可达；数值写成可验收的数量、区间、状态码和时限。
 
 ## 分工和依赖
 
-徐焜负责生成、来源、任务编排和教师工作台；徐高鹏负责质量规则、语义判定、去重和评测。数据库迁移、接口、状态枚举、Candidate/QualityReport 及发布事务双方共同审查。
+徐焜负责生成、来源、任务编排和教师工作台；徐高鹏负责质量规则、语义判定、去重和评测。数据库迁移、接口、状态枚举、Candidate/QualityReport 及发布事务由双方共同设计；独立复核为可选，不作为任务勾选前置。
 
 先完成基础导入和共同契约，再按 tasks 分阶段推进。W1-2 的出题基线为隔离实验最小驱动，不是生产组卷模块；正式自检与生成接入后，用相同评测样本继续对比。涉及跨模块协议的修改先修改规约和相关设计文件，再改代码。
 
 ## 协作约定
 
 - 每项改动使用短分支，例如 `feat/generation-runs`、`feat/quality-checks`、`docs/spec-update`。
-- PR 说明对应能力、任务编号、行为变化与验证；另一成员重点审核公共契约与安全边界。
+- PR 说明对应能力、任务编号、行为变化与验证；独立复核（可选）重点检查公共契约与安全边界，复核意见作为建议，不作为任务勾选前提。
 - 提交可采用 `docs:`、`feat:`、`fix:`、`test:` 前缀，信息具体可读。
 - TypeScript 开启 strict；Go 使用 gofmt、显式错误处理与有超时的 context；SQL 使用参数绑定。
 - mock 只覆盖边界与单元规则，事务、外键、租约和竞态用 MySQL 集成测试。

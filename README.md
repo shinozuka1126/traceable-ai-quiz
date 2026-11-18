@@ -4,7 +4,9 @@
 
 ## 当前版本
 
-`v0.0.1-skeleton` 是可启动工程壳：React + TypeScript 页面、Go 分层 API、nginx 代理、外置配置及单行 JSON 日志。登录、讲义、数据库、组卷、审核、评测和 AI 调用尚未实现，没有可用业务入口。
+`v0.0.1-skeleton` 是可启动工程壳；任务 1.3 已按固定上游提交受控适配基础平台：登录/会话、班级与成员、讲义上传下载、知识库索引/检索/原文回表、站内问答 SSE，以及可重入 MySQL 迁移器。前端提供登录、班级、讲义与知识库页面，quiz 出题入口仍关闭。
+
+数据库、Qdrant 与课程网关是可选服务：`DATABASE_URL` 为空时 api 只启动骨架运维入口；配置后启用基础平台。任务 1.4 的五服务 Compose 就绪探针、任务 4 的生成链路、任务 6 的教师工作台尚未完成，不能把基础平台通过解释为完整业务通过。
 
 ## 本机启动
 
@@ -58,7 +60,41 @@ docker compose logs -f --no-log-prefix api web
 docker compose down
 ```
 
-## 配置
+## 基础平台（任务 1.3）
+
+```powershell
+# 1. 本机初始化（只创建 .env，不覆盖既有文件）
+pwsh scripts/setup.ps1
+
+# 2. 填写 .env：DATABASE_URL、ADMIN_PASSWORD、KNOWLEDGE_ENABLED 与网关配置
+#    迁移由 api 在启动时执行；worker 使用同一数据库并处理知识库任务。
+
+# 3. 固定 Go 镜像内跑测试与构建
+docker run --rm -v "${PWD}\backend:/src" -w /src `
+  golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab `
+  sh -c "go test ./... && go vet ./..."
+
+# 4. 契约、规约、前端构建
+npm run api:check
+npm run spec:validate
+cd frontend; npm run build; cd ..
+```
+
+真实 MySQL 迁移验证与登录/班级/讲义/知识库回归命令、环境变量和证据索引见 [验证记录](docs/verification.md)、[导入账本](docs/upstream-import-ledger.md) 与 [知识库说明](docs/knowledge-base.md)。
+
+## 配置说明（任务 1.3 新增）
+
+| 配置 | 用途与约束 |
+| --- | --- |
+| DATABASE_URL | MySQL DSN；为空时只启动骨架。启动时执行可重入迁移 |
+| ADMIN_USERNAME / ADMIN_PASSWORD | 首次启动幂等创建管理员；密码 8–72 字节，不写日志 |
+| UPLOAD_DIR | 私有讲义目录；只通过业务路由读取 |
+| KNOWLEDGE_ENABLED | 启用知识库、worker 与索引路由；默认 false |
+| QDRANT_URL / QDRANT_COLLECTION | Qdrant 地址与集合；只存向量和标识 |
+| GATEWAY_BASE_URL / EMBEDDING_MODEL / CHAT_MODEL | 服务端课程网关与模型；不得下发浏览器 |
+| APP_ORIGIN / COOKIE_SECURE | Cookie 同源与 HTTPS 开关 |
+| MYSQL_IMAGE / QDRANT_IMAGE | `platform` profile 的固定镜像摘要 |
+
 
 所有部署及运行配置均在 `.env`，镜像以摘要锁定；修改后重新执行启动命令使容器读取新值。
 
@@ -76,20 +112,21 @@ docker compose down
 | HEALTHCHECK_* | 容器探针周期、超时、重试与启动宽限 |
 | GO_IMAGE / NODE_IMAGE / NGINX_IMAGE / ALPINE_IMAGE | 构建镜像引用，模板包含精确摘要，升级需审查 |
 
-公开接口只有 GET `/health`、GET `/api/health`、GET `/api/openapi.json`。前端只请求本站 `/api/health`。健康入口不接收查询参数，非法参数为 422；未知 API 为 401，其他未知资源为 404。web 连接不上 API 时返回 503，不返回假健康。参数不合法导致启动失败时查看日志的 CONFIG_INVALID。不要将模板中的运行配置当作已有数据库或网关配置。
+免认证入口只有 GET `/health`、GET `/api/health`、GET `/api/openapi.json`；业务接口都要求登录并逐资源校验班级关系。健康入口不接收查询参数，非法参数为 422；未知 API 仍按骨架语义返回 401，其他未知资源为 404。web 连接不上 API 时返回 503，不返回假健康。参数不合法导致启动失败时查看日志的 CONFIG_INVALID。不要将模板中的运行配置当作已有数据库或网关配置。
 
 ## 目录与分层
 
 ```text
-backend/cmd/                         进程装配与信号处理
-backend/internal/transport/httpapi/  HTTP 路由、错误和契约
+backend/cmd/                          api 与 worker 进程装配、信号处理
+backend/internal/transport/httpapi/  公开入口、业务路由委派、契约与请求号
 backend/internal/application/health/ 健康应用服务
 backend/internal/domain/             与 HTTP/SQL 无关的领域类型
-backend/internal/platform/           配置与 JSON 日志
-backend/internal/quiz/               后续业务预留
-frontend/src/                       React 页面
-frontend/src/features/quiz/          后续教师模块预留
-scripts/                            骨架检查与验收
+backend/internal/platform/config/    配置
+backend/internal/platform/logging/   JSON 日志
+backend/internal/platform/legacyapp/ 任务 1.3 受控适配的兼容层（认证/班级/讲义/知识库/问答）
+backend/migrations/                  原始 SQL 与可重入迁移执行器
+frontend/src/                        App 外壳、API 客户端与 features/{auth,classes,handouts,knowledge}
+scripts/                             骨架检查、契约同步、回归与网关替身
 openspec/                           规约、活动变更及归档
 ```
 
@@ -105,6 +142,12 @@ npm run check
 ```
 
 `check` 执行 OpenSpec 严格校验、OpenAPI 副本检查、容器内 Go test/vet、前端类型/构建，再复制干净工程至独立临时目录，创建独立 Compose 项目，验证健康、401/404/405/422/503、非法配置、非 root/只读根、优雅退出和逐行 JSON 日志。失败非零退出；只清理本轮临时目录与容器。运行中的主实例不受影响。
+
+Go 依赖漏洞扫描单独执行，需要 Docker 与 `vuln.go.dev` 网络；它不属于 `npm run check`，扫描器不可达时退出码为 2，不得当作通过：
+
+```sh
+npm run security:go
+```
 
 这不是完整业务门禁：数据库、真实 AI、16 例快速集与完整质量评测仍待后续任务实施。
 
@@ -126,16 +169,22 @@ Windows PowerShell：
 
 ```powershell
 $env:BASE_URL='http://127.0.0.1:18080'
+$env:ADMIN_USERNAME='admin'
+$env:ADMIN_PASSWORD='<本机管理员口令>'
+$env:BROWSER_ARTIFACT_DIR='tmp/browser-20261118'
 npm run test:browser
 ```
 
 macOS / Linux：
 
 ```sh
-BASE_URL=http://127.0.0.1:18080 npm run test:browser
+BASE_URL=http://127.0.0.1:18080 \
+ADMIN_USERNAME=admin ADMIN_PASSWORD='<本机管理员口令>' \
+BROWSER_ARTIFACT_DIR=tmp/browser-20261118 \
+npm run test:browser
 ```
 
-也可设置 `BROWSER_CHANNEL=msedge` 使用本机 Edge。回归检查 1440/768/375 px、正常/错误/重试及无水平溢出；截图写入被忽略的 tmp/。浏览器测试不会操作业务数据。
+也可设置 `BROWSER_CHANNEL=msedge` 使用本机 Edge。回归要求已启用基础平台与知识库的隔离实例；脚本用唯一后缀创建教师、班级和合成 TXT 讲义，实际执行页面登录、班级详情/成员、讲义上传与下载、知识库索引/检索/原文回表，并注入 503 与停用网关替身验证错误、重试和依赖不可达。检查 1440/768/375 px、正常/错误/空态/重试及无水平溢出；截图和原始结果写入 `BROWSER_ARTIFACT_DIR`（默认被忽略的 `tmp/task13-browser-20261118/`）。测试只写隔离环境，不操作演示数据；缺少账号或服务时以退出码 2 阻断，不会跳过业务段后声称通过。
 
 ## 项目规划
 

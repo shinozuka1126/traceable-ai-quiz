@@ -14,6 +14,11 @@ type Config struct {
 	Env, Name, Version, Commit, LogLevel, ListenHost, APIHost                                  string
 	APIPort, WebPort                                                                           int
 	ReadTimeout, WriteTimeout, IdleTimeout, ShutdownTimeout, ProxyTimeout, ProxyConnectTimeout time.Duration
+	// 基础平台配置。DatabaseURL 为空时保留纯骨架模式，不连接数据库。
+	DatabaseURL, UploadsDir, AdminUsername, AdminPassword, AppOrigin string
+	KnowledgeEnabled, CookieSecure, SeedEnabled                      bool
+	SeedDir, SeedClassName, EmbeddingProfileID                       string
+	EmbeddingDimensions                                              int
 }
 
 var hostPattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$`)
@@ -81,7 +86,64 @@ func Load(get func(string) string, web bool) (Config, error) {
 		}
 	}
 	c.ShutdownTimeout, err = seconds(get, "SHUTDOWN_TIMEOUT_SECONDS", 1, 20)
-	return c, err
+	if err != nil {
+		return c, err
+	}
+	if !web {
+		c.DatabaseURL = strings.TrimSpace(get("DATABASE_URL"))
+		c.UploadsDir = strings.TrimSpace(get("UPLOAD_DIR"))
+		if c.UploadsDir == "" {
+			c.UploadsDir = "./uploads"
+		}
+		c.AdminUsername = strings.TrimSpace(get("ADMIN_USERNAME"))
+		if c.AdminUsername == "" {
+			c.AdminUsername = "admin"
+		}
+		c.AdminPassword = get("ADMIN_PASSWORD")
+		c.AppOrigin = strings.TrimSpace(get("APP_ORIGIN"))
+		if c.AppOrigin == "" {
+			c.AppOrigin = "http://localhost:18080"
+		}
+		if c.KnowledgeEnabled, err = boolean(get, "KNOWLEDGE_ENABLED"); err != nil {
+			return c, err
+		}
+		if c.CookieSecure, err = boolean(get, "COOKIE_SECURE"); err != nil {
+			return c, err
+		}
+		if c.SeedEnabled, err = boolean(get, "SEED_ENABLED"); err != nil {
+			return c, err
+		}
+		c.SeedDir = strings.TrimSpace(get("SEED_DIR"))
+		if c.SeedDir == "" {
+			c.SeedDir = "./seeds"
+		}
+		c.SeedClassName = strings.TrimSpace(get("SEED_CLASS_NAME"))
+		if c.SeedClassName == "" {
+			c.SeedClassName = "示例班级"
+		}
+		c.EmbeddingProfileID = strings.TrimSpace(get("EMBEDDING_PROFILE_ID"))
+		if c.EmbeddingProfileID == "" {
+			c.EmbeddingProfileID = "gateway-embedding-v1"
+		}
+		if c.EmbeddingDimensions, err = number(get, "EMBEDDING_DIMENSIONS", 1, 65536); err != nil && get("EMBEDDING_DIMENSIONS") != "" {
+			return c, err
+		}
+		if c.EmbeddingDimensions == 0 {
+			c.EmbeddingDimensions = 1024
+		}
+	}
+	return c, nil
+}
+
+func boolean(get func(string) string, key string) (bool, error) {
+	value := strings.TrimSpace(get(key))
+	if value == "" {
+		return false, nil
+	}
+	if value != "true" && value != "false" {
+		return false, fmt.Errorf("%s must be true or false", key)
+	}
+	return value == "true", nil
 }
 
 func number(get func(string) string, key string, min, max int) (int, error) {

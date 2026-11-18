@@ -1,6 +1,6 @@
 # API 与模块协议设计
 
-状态：下述业务接口仍为规划，不是可调用声明。当前 docs/openapi.json 只包含已实现的骨架 /health、/api/health、/api/openapi.json；新增业务路由前再将相应设计补入机器契约并通过测试。
+状态：任务 1.3 已实现并写入机器契约的是骨架运维入口、登录/会话、班级、讲义、知识库与站内问答；`docs/openapi.json` 是唯一机器契约，`npm run api:check` 校验嵌入副本。下文以 `/api/classes/{class_id}/quiz` 为前缀的组卷、审核、评测接口仍是规划，不是可调用声明。
 
 ## 通用约定
 

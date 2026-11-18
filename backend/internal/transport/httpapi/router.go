@@ -23,6 +23,14 @@ type apiError struct {
 	Message   string `json:"message"`
 	RequestID string `json:"request_id"`
 }
+
+// Business 是受控导入的基础平台 HTTP 路由。骨架负责请求号、日志与公开入口；
+// 命中基础平台路由的请求交给它处理，未命中仍按骨架语义返回 401/404。
+type Business interface {
+	Match(*http.Request) bool
+	http.Handler
+}
+
 type statusWriter struct {
 	http.ResponseWriter
 	status int
@@ -30,7 +38,21 @@ type statusWriter struct {
 
 func (w *statusWriter) WriteHeader(code int) { w.status = code; w.ResponseWriter.WriteHeader(code) }
 
-func New(service health.Service, log *slog.Logger) http.Handler {
+// Flush 把 SSE 的刷新能力透传给底层 ResponseWriter，业务层才能逐事件下发。
+func (w *statusWriter) Flush() {
+	if flusher, ok := w.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+// Unwrap 支持 http.ResponseController 访问底层连接。
+func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+func New(service health.Service, log *slog.Logger, business ...Business) http.Handler {
+	var platform Business
+	if len(business) > 0 {
+		platform = business[0]
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
 		var id [16]byte
@@ -48,6 +70,10 @@ func New(service health.Service, log *slog.Logger) http.Handler {
 			_ = json.NewEncoder(out).Encode(apiError{code, message, requestID})
 		}
 		if _, ok := PublicRoutes[r.URL.Path]; !ok {
+			if platform != nil && platform.Match(r) {
+				platform.ServeHTTP(out, r)
+				return
+			}
 			if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
 				fail(401, "UNAUTHENTICATED", "此业务入口尚未启用")
 			} else {
