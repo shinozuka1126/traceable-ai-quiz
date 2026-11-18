@@ -468,3 +468,114 @@ SSE 原始证据：`X-Accel-Buffering: no`；首个 delta 39 ms；`delta,delta,d
 - 仍不在任务 1.3 范围内、未验证：真实课程网关与真实模型质量（仅有合成替身）；五服务 Compose 完整 `up --build --wait`、依赖等待/就绪探针与经 nginx 的端到端 SSE（任务 1.4）；`FORMAT_CHECK_DIR` 下 PDF/DOC/DOCX/PPT/PPTX 容器格式验收；出站白名单、租约/幂等/发布事务（任务 4/6）；375 px 下知识库表格较窄但无水平溢出，视觉细化归任务 6.8。
 - 本轮未重跑 `npm run security:go`；本轮没有新增依赖，上一轮 1.26.11/DB 2026-11-11 的 0 个代码可达漏洞记录保留为历史，不替代本轮 Go/MySQL 回归。
 - 原始证据在 `tmp/task13-browser-20261118/`：`20-browser.log`（首次失败）、`21-browser.log`（web 503 阻断）、`22-browser.log`、`23-browser-npm.log`、`25-browser-worker-logfix.log`（最终）、`browser-results.json`、`login/classes/knowledge-{1440,768,375}.png`、`class-detail-1440.png`、`40-go-test-mysql.log`、`42-go-test-mysql-final.log`、`41-go-vet.log`、`43-go-vet-final.log`、`30-api-check.log`、`33-spec-validate-final.log`、`32-frontend-build.log`、`24-business-error-request-id.log`、`55-worker-json-check.log`。`failure.png` 为首次失败截图，保留为修复前证据。
+
+## 2026-11-18 任务 1.4 五服务部署、探针与端到端 SSE（当前）
+
+本节记录在任务 1.3 成果已提交后，补齐 `platform` profile 五服务 Compose、一次性迁移阶段、healthz/readyz、优雅停机与经 nginx 的真实 SSE 的结果。全部容器检查为本轮重新执行，未用 1.3 的容器日志替代。
+
+### 1. 现场、提交边界与隔离环境
+
+- 开工现场：`main`、`HEAD=431e1b1`，`v0.0.1-skeleton` 指向该提交，暂存区为空。先按主题提交 1.3 平台 `e5a111c`（73 文件）与治理/工具链 `c5f867c`（25 文件）；未改写历史、未移动标签、未推送、未创建 PR。1.4 改动在验证完成后单独提交。
+- 环境：Windows 11；Git 2.49.0.windows.1；Node 24.21.0；npm 11.19.0；Docker 29.8.0；Docker Compose v5.5.1；Go 1.26.11（固定镜像 `golang:1.26.11-alpine@sha256:ecb67f98...`）；MySQL 8.4（`sha256:6ea90827...`）；Qdrant 1.15.1（`sha256:d122138f...`）；nginx 1.28（`sha256:a8b39bd9...`）；Alpine 3.23（`sha256:85fe1e81...`）。
+- 隔离环境：Compose 项目 `t14check`，web `http://127.0.0.1:18084`；MySQL/Qdrant 不发布宿主端口，测试通过 `t14check_default` 网络访问。合成网关替身监听 `127.0.0.1:8082`，容器经 `host.docker.internal:8082` 调用；只返回 4 维合成向量与固定合成回答，不使用真实课程材料或密钥。
+- 空环境另用项目 `t14empty`、web `127.0.0.1:18085`；未复用 `t14check` 的数据卷。原始日志在被忽略的 `tmp/task14-20261118/`。
+
+### 2. 本轮实际修改
+
+| 文件 | 修改 |
+| --- | --- |
+| `compose.yaml` | 新增一次性 `migrate` 服务（`-migrate`）；api/worker 用 `depends_on` 等待 mysql/qdrant 健康与 migrate 成功（`required:false` 使 default 骨架忽略未启用的 platform 服务）；api 健康检查在配置数据库时走 readyz、启动宽限 30 秒；worker 增加 30 秒停机宽限与 20 秒应用停机预算；Qdrant URL 默认指向 `qdrant:6333`。 |
+| `backend/cmd/api/main.go` | 新增 `-migrate` 一次性入口与 60 秒数据库等待；移除 api 启动时执行迁移，改为 `migrations.Verify`；新增 `-healthcheck` 在平台模式检查 readyz；停机先让 readyz 返回 503 再排空。 |
+| `backend/cmd/worker/main.go` | 移除 worker 迁移，改为校验迁移版本；SIGTERM 后 20 秒硬预算，超时 exit 1。 |
+| `backend/migrations/embed.go` | 新增只读 `Verify`：核对全部嵌入迁移均已应用且哈希一致，不做 DDL。 |
+| `backend/internal/platform/readiness/readiness.go` | 新增 2 秒预算就绪检查：MySQL ping、迁移版本、Qdrant `/readyz`；状态值固定，不回显 DSN/凭证/异常原文。 |
+| `backend/internal/transport/httpapi/router.go`、`router_test.go` | 新增 `/api/healthz` 与 `/api/readyz` 公开路由、503 错误体、请求号与单元测试。 |
+| `docs/openapi.json`、嵌入副本 | 新增两条运维路径的响应、错误码与 `security: []`，`npm run api:sync` 同步。 |
+| `backend/cmd/web-log/nginx.conf.tmpl` | 使用 Docker DNS `127.0.0.11` + `upstream ... resolve` 动态解析 api；`/api` 关闭错误拦截以保留 readyz 错误体；SSE 响应显式回写 `X-Accel-Buffering: no`。 |
+| `backend/internal/platform/legacyapp/chat.go` | SSE 响应通过 `ResponseController` 把写截止时间延长到 5 分钟流式预算，避免全局 10 秒 WriteTimeout 截断长回答。 |
+| `scripts/task14-sse-probe.mjs`、`scripts/task13-gateway-stub.mjs` | 新增经 nginx 的 SSE 验收脚本（首事件、事件顺序、总时长、落库）；替身增加可配置流延迟、分片与嵌入延迟，默认行为不变。 |
+| `README.md`、`docs/development.md`、`docs/project-standards.md`、`docs/api-contract.md`、`openspec/.../tasks.md` | 更新部署命令、迁移阶段、探针、超时与任务状态。 |
+
+### 3. 五服务启动、依赖等待与一次性迁移
+
+`docker compose --env-file <隔离 .env> config --quiet` 与 `--profile platform config --quiet` 均 exit 0；default 仅含 api/web，platform 含 mysql/qdrant/migrate/worker/api/web。
+
+| 检查 | 命令/环境 | 退出码 | 关键结果 |
+| --- | --- | ---: | --- |
+| 空卷完整启动 | `docker compose --profile platform up --build -d --wait --wait-timeout 600`；`t14check` 空卷 | 0 | 总耗时 44.8 秒；mysql/qdrant/api/web healthy，worker running，migrate exit 0 |
+| 迁移阶段 | `docker logs t14check-migrate-1` | 0 | 000_base 5 条、001_knowledge 6 条、002 2 条、003 3 条；`migration_complete versions=4`；api/worker 日志无迁移执行，只有版本校验 |
+| 服务状态 | `docker compose ps` | 0 | 6 个定义：5 个长期服务 + 1 个一次性迁移；api/web/mysql/qdrant 均 healthy |
+| 镜像 | `docker images --digests` | 0 | api `sha256:b684d9aa...`、web `sha256:f9893222...`、worker `sha256:a48cb0eb...` |
+
+首次启动曾因 `migrate` 缺少 `API_LISTEN_HOST` 退出 1，api 随后报 `MIGRATION_NOT_READY` 并重启；补齐迁移服务公共配置后重跑成功。失败日志保留为 `10-up-build.log`、`11-up-wait.log`，未把失败尝试写成通过。
+
+### 4. 存活与就绪探针
+
+| 场景 | healthz | readyz | 关键响应/耗时 |
+| --- | --- | --- | --- |
+| 正常 | 200 | 200 | 30 ms；`{"checks":{"migrations":"ok","mysql":"ok","qdrant":"ok"},"status":"ready"}` |
+| 停 MySQL | 200（161 ms） | **503**（1232 ms） | `DEPENDENCY_UNAVAILABLE`；checks `mysql=unavailable,migrations=not_ready,qdrant=ok`；未返回凭证 |
+| 停 Qdrant | 200（161 ms） | **503**（631 ms） | checks `mysql=ok,migrations=ok,qdrant=unavailable` |
+| 恢复 MySQL/Qdrant | 200 | 200 | 依赖恢复后立即（0 秒轮询）恢复 ready |
+
+nginx 的 `/api` 已关闭 `proxy_intercept_errors`，上述 503 保留 API 原始 `checks` 与 `request_id`，没有被改写成通用“API 暂时不可达”。探针不调用课程网关，曲线期间付费推理调用为 0。
+
+### 5. 经 nginx 的端到端 SSE
+
+| 检查 | 命令/环境 | 退出码 | 结果 |
+| --- | --- | ---: | --- |
+| 知识库/SSE 回归 | `BASE_URL=http://127.0.0.1:18084 node scripts/regression-knowledge.mjs` | 0 | 29/29；索引 ready、检索/回表、SSE 6 delta、citations、done=complete、消息落库 |
+| SSE 快流 | `node scripts/task14-sse-probe.mjs` | 0 | 15/15；`text/event-stream`、`X-Accel-Buffering: no`；首 delta 62 ms、总 176 ms；6 delta + citations + done |
+| SSE 慢流（>10 秒） | 替身流延迟 1000 ms/片；`EXPECT_MIN_STREAM_MS=10000` | 0 | 15/15；12 个 delta、首 delta 75 ms、总 12227 ms、done=complete；证明全局 10 秒写超时未截断 |
+| 平台回归 | `BASE_URL=http://127.0.0.1:18084 node scripts/regression-platform.mjs` | 0 | 27/27；登录、令牌、班级、成员、讲义上传/下载、401/403/404、非法上传 |
+
+nginx 读超时 300 秒与 API SSE 5 分钟预算一致；`proxy_buffering off`、`X-Accel-Buffering: no` 与逐事件到达时间共同证明未缓冲，不是把完整响应切段伪装成流式。
+
+### 6. api 地址变化与 nginx DNS
+
+- 1.3 记录的缺陷是 api 容器重建后 web 缓存旧上游地址、`/health` 返回 503。本轮 nginx 改为 `resolver 127.0.0.11 valid=10s` + `upstream api_backend { server api:8081 resolve; }`。
+- 实际重建 api 时 Docker 复用了原 IP（`172.22.0.4`），未触发失败；为验证动态解析，在 api 运行中把其网络地址从 `172.22.0.4` 改为 `172.22.0.250`，不重启 web。web 先返回 503，**2 秒内恢复 200**，`docker exec web wget http://api:8081/api/healthz` 也返回 200。证据 `26-api-ip-change-dns.log`。
+- 该测试证明 nginx 不再永久缓存启动时地址；没有使用“重启 web”作为恢复手段。
+
+### 7. 优雅停机
+
+| 场景 | 操作 | 退出码 | 结果 |
+| --- | --- | ---: | --- |
+| API 在途 SSE | 慢流期间 `docker stop -t 30 t14check-api-1` | 0 | 7.8 秒内 `shutdown_started`→`shutdown_complete`；SSE 已收 12 delta + citations + `done=complete`；直接查库 `chat_messages` 的 assistant 行 status=complete。探针在流结束后再 GET 会话时 API 已按预算退出，脚本该末项报失败（14/15），不是回答丢失 |
+| worker 生成中 | 15 秒嵌入调用期间 `docker stop -t 30 t14check-worker-1` | 0 | 454 ms 退出；日志 `worker_stopping`→`worker_stopped`；嵌入请求以 `terminated signal received` 取消；任务仍为 `running`、attempts=1、lease_valid=1，未写 done/succeeded |
+| 容器宽限 | `docker inspect` | 0 | api/worker/web `StopTimeout=30` 秒，与规约一致 |
+
+API 的 15 秒预算用于排空在途请求；worker 的 20 秒预算用于取消外部调用并停止续租，未提交结果交由租约到期恢复。
+
+### 8. 空环境、缺配置与凭证边界
+
+| 检查 | 命令/环境 | 退出码 | 结果 |
+| --- | --- | ---: | --- |
+| 空环境骨架 | `t14empty`，`DATABASE_URL` 空，default profile | 0 | 仅 api/web；`/health` 200、`/api/healthz` 200、`/api/readyz` 503 `PLATFORM_DISABLED`；未创建 MySQL/Qdrant 容器 |
+| 容器凭证 | `docker inspect` | 0 | `ADMIN_PASSWORD`、`DATABASE_URL`、`GATEWAY_API_KEY`、`EMBEDDING_API_KEY`、`CHAT_API_KEY` 均为空；无默认真实凭证 |
+| 非 root/只读根 | `docker inspect` | 0 | api/worker 65532:65532，web 101:101；三者 `ReadonlyRootfs=true`；worker 的 uploads 卷 `RW=false` |
+| 缺 APP_VERSION | `compose run -e APP_VERSION= api` | 1 | `CONFIG_INVALID`：`APP_VERSION is required and must be one line` |
+| 缺 DATABASE_URL 迁移 | `compose run ... api -migrate` | 1 | `CONFIG_INVALID`：`migrate 需要 DATABASE_URL` |
+| 缺 ADMIN_PASSWORD | 平台网络内 `compose run -e ADMIN_PASSWORD= api` | 1 | `PLATFORM_START_FAILED`：`ADMIN_PASSWORD must contain 8–72 bytes when DATABASE_URL is configured` |
+
+### 9. Go、前端、契约、门禁与日志
+
+| 检查 | 命令/环境 | 退出码 | 结果 |
+| --- | --- | ---: | --- |
+| Go test | 固定 Go 1.26.11；真实 MySQL 8.4 `go_probe`/`migration_probe` + Qdrant 1.15.1；`go test ./... -count=1` | 0 | legacyapp 203.903 s、migrations 59.821 s、config/httpapi/logging 全部 ok；无 FAIL |
+| Go vet | 同一固定 Go 镜像 | 0 | 无输出 |
+| 前端构建 | `frontend` 下 `npm run build` | 0 | `tsc --noEmit` + Vite；35 modules |
+| 契约副本 | `npm run api:check` | 0 | `OpenAPI 副本一致`；42 个操作双向覆盖（37 业务 + 5 运维） |
+| 规约 | `npm run spec:validate` | 0 | 4 passed / 0 failed |
+| 骨架门禁 | 清除继承 Compose 变量后 `npm run check` | 0 | 独立干净副本；27 条 JSON 日志；健康/401/404/405/422/503、非 root、只读根通过 |
+| Go 漏洞扫描 | `npm run security:go`；govulncheck v1.9.0；DB 2026-11-11 | 0 | `No vulnerabilities found`；0 个代码可达漏洞；1 个模块漏洞未被调用 |
+| JSON 日志 | api/web/worker/migrate `docker logs` 逐行 `ConvertFrom-Json` | 0 | 121/102/6/5 行，非 JSON 0 行 |
+| 敏感信息 | 同一日志检索管理员口令、DB 口令、网关密钥、Bearer | 0 | 命中均为 0 |
+
+`npm run check` 仍只是骨架门禁；本节的数据库、Qdrant、nginx SSE 与停机结论来自上面的真实 Compose 环境。
+
+### 10. 任务状态、限制与证据索引
+
+- **任务 1.4 勾选为完成**：其功能开关、环境模板、五服务启动、依赖等待、一次性迁移、存活/就绪探针、优雅停机、空环境/缺配置与 nginx SSE 均有本轮可复核证据。
+- **未验证/不计为通过**：真实课程网关与真实模型质量（仅合成替身）；Office/PDF 格式容器验收（`FORMAT_CHECK_DIR` 未设置）；8.5 的全环境隔离、日志留存/轮转与联合复核；8.6 备份恢复与 RPO/RTO；4.x/6.x 生成与教师工作台；TLS/公网部署。任务 8.5 仍保持未勾选。
+- 原始证据：`tmp/task14-20261118/61-clean-up-build-wait.log`、`62-clean-stack-status.log`、`63-clean-probes.log`、`64-clean-regression-platform.log`、`65-clean-regression-knowledge.log`、`66-clean-sse-fast.log`、`67-clean-sse-slow.log`、`26-api-ip-change-dns.log`、`31-ready-mysql-down-transparent.log`、`32-ready-mysql-recover.log`、`33-ready-qdrant-down.log`、`41-shutdown-api.log`、`51-worker-shutdown.log`、`70-empty-up.log`、`71-empty-probes.log`、`72-empty-services-and-missing-config.log`、`73-missing-admin-password.log`、`80/85-go-test*.log`、`87-go-vet-final.log`、`83-frontend-build.log`、`81-api-check.log`、`82-spec-validate.log`、`90-npm-check.log`、`91-security-go.log`、`84-security-logs.log`、`86-compose-config.log`。

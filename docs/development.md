@@ -22,7 +22,7 @@ npm run spec:validate
 
 OpenSpec 四份规划工件齐全只表示可进入实施，不表示功能实现。当前变更仍放在 changes 中；不要提前归档或把全部增量规约同步成已交付主规约。
 
-骨架单独使用 bootstrap-project-skeleton 变更实施与归档；长期业务变更 define-traceable-quiz-platform 保持活动。当前 1.1 目录骨架、1.2 上游审查与 1.3 基础平台受控适配已完成；1.3 的真实 MySQL 迁移、登录/班级/讲义、知识库/SSE、前端、契约与漏洞复扫证据见 docs/verification.md。其余任务保持未完成；真实课程网关、五服务 Compose 完整验收与后续业务仍不得以本轮 `npm run check` 代替。
+骨架单独使用 bootstrap-project-skeleton 变更实施与归档；长期业务变更 define-traceable-quiz-platform 保持活动。当前 1.1 目录骨架、1.2 上游审查、1.3 基础平台受控适配与 1.4 五服务部署/探针已完成；1.3 的真实 MySQL 迁移、登录/班级/讲义、知识库/SSE、前端、契约与漏洞复扫证据见 docs/verification.md，1.4 的 Compose 启动、依赖等待、healthz/readyz、停机与 nginx SSE 证据见同文件任务 1.4 节。其余任务保持未完成；真实课程网关、Office/PDF 容器格式与后续业务仍不得以本轮门禁代替。
 
 起草新变更使用 `/opsx-propose` 工作流，在本环境对应 `openspec-propose` 技能；本轮修订沿用已有变更。proposal 写原因与边界，design 写选型与取舍，specs 按能力组织需求及 Scenario，tasks 给出可执行清单且骨架排第一。每个 Scenario 分为“前置条件 / 操作 / 可观测结果”三段，至少分别覆盖参数非法、无权限、资源不存在和依赖不可达；数值写成可验收的数量、区间、状态码和时限。
 

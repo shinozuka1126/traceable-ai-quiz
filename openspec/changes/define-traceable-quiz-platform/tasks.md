@@ -1,13 +1,13 @@
 # Tasks
 
-本清单为完整业务的实施任务。目录骨架拆分至独立 bootstrap-project-skeleton 变更并单独归档；当前 1.1、1.2、1.3 已完成，其余业务任务未执行。负责人：A=徐焜，B=徐高鹏；完成任务必须附可复核验证结果；独立评审为可选复核，不作为勾选前提。
+本清单为完整业务的实施任务。目录骨架拆分至独立 bootstrap-project-skeleton 变更并单独归档；当前 1.1、1.2、1.3、1.4 已完成，其余业务任务未执行。负责人：A=徐焜，B=徐高鹏；完成任务必须附可复核验证结果；独立评审为可选复核，不作为勾选前提。
 
 ## 1. 工程骨架、基础导入与共同契约（W1-2，后续所有阶段的前置）
 
 - [x] 1.1 A 建立 frontend/src/features/quiz、backend/internal/quiz、scripts、eval、docs 五处工程骨架与模块边界说明；由独立 bootstrap-project-skeleton 交付，目录、分层和无业务入口已验证，证据见 docs/verification.md。
 - [x] 1.2 共同审查固定课程提交的许可、受控文件与种子公开性，形成 docs/upstream.md 导入清单；验证每个文件的来源哈希与排除理由。**2026-11-18 本次复跑：快照回归 11/11（exit 0）、带 `--git-repo` 的校验 `verified 256/256`/`git.verified 256/256`（exit 0）、`git archive` 复现 SHA-256 `5145d9c8...`、4/48/204 裁定与敏感/第三方/种子边界核对通过；按可复核证据勾选，不再等待另一成员结论。证据见 `docs/reviews/upstream-verification.md`、`docs/upstream.md` 与 `tmp/acceptance-20261118/`。**
 - [x] 1.3 A 按清单导入平台基础并连接骨架，保留本仓库规约与历史；验证 Go test/vet、前端构建及登录/班级/讲义基础回归，quiz 入口默认关闭。**2026-11-18 本轮完成：4 个“导入”SQL 保持原始字节（4/4 哈希一致）；48 个适配项逐项记录实际落点/取舍/验证，204 个排除项未复制；迁移器在真实 MySQL 8.4 验证空库、重复、并发、002 部分恢复、001 外键、ngram=3 拒绝与文件篡改失败；真实 MySQL/Qdrant 下 Go test/vet exit 0，登录/班级/讲义 26/26、知识库/SSE 30/30、依赖不可达 7/7，前端构建、`api:check`、`spec:validate`、三视口浏览器回归与 `security:go`（0 个代码可达漏洞）通过；`npm run check` 在清除继承 Compose 变量后 exit 0。2026-11-18 浏览器补齐轮：`npm run test:browser` exit 0，35/35 检查覆盖登录、班级列表/详情/成员、讲义非法上传与 503 重试、上传后下载逐字节比对、知识库索引/ready/关键字与向量检索/原文回表/原讲义下载，以及未登录 401、跨班 403、不存在 404、跨班无正文泄露和网关不可达 503/恢复重试；三视口无水平溢出、无页面异常。账本开头已改为“48 项已适配/合并落地”，48 项来源哈希与字节 48/48 匹配、实际落点存在（第 56 项按裁定删除）；修复 worker Compose 公共配置缺失、worker 非 JSON 标准日志与业务错误 `request_id` 回传。真实课程网关与模型质量、五服务 Compose 完整 up/nginx SSE、格式容器验收仍列为阻断，归任务 1.4/4.3，不写成通过。证据见 `docs/verification.md` 的 2026-11-18 任务 1.3 节与浏览器补齐节、`docs/upstream-import-ledger.md` 第 3/4 节、`tmp/task13-20261118/` 与 `tmp/task13-browser-20261118/`。**
-- [ ] 1.4 A 配置功能开关、环境模板和五服务 Compose；验证空环境启动及缺配置明确报错，无默认真实凭证。
+- [x] 1.4 A 配置功能开关、环境模板和五服务 Compose；验证空环境启动及缺配置明确报错，无默认真实凭证。**2026-11-18 本轮完成：`platform` profile 下 mysql/qdrant 健康后一次性 `migrate` 应用 4 个迁移并 exit 0，api/worker 只校验版本；从空卷 `up --build -d --wait` exit 0（44.8 秒），五服务与一次性迁移阶段均达到预期状态。`/api/healthz` 200、`/api/readyz` 30ms 就绪；停 MySQL 后 readyz 503/1232ms、停 Qdrant 后 503/631ms，healthz 均 200，恢复后 200；空 `DATABASE_URL` 只启动 api/web，readyz 503 `PLATFORM_DISABLED`；缺 APP_VERSION、DATABASE_URL、ADMIN_PASSWORD 均 exit 1 且错误码明确；镜像内无默认真实网关/数据库/管理员凭证。经 nginx 的 SSE 快流 15/15、12.2 秒慢流 15/15（首个 delta 75ms、done=complete），api 地址变更后 2 秒内恢复且未重启 web；API 在 SSE 中收到 SIGTERM 后 7.8 秒排空并 exit 0，worker 在 15 秒嵌入调用中 SIGTERM 后 454ms 退出、任务保持 running 未记成功。真实 MySQL/Qdrant 下 Go test/vet exit 0，前端构建、`api:check`、`spec:validate` 4/0、`npm run check` exit 0、`security:go` 0 个代码可达漏洞；api/web/worker/migrate 日志 0 非 JSON、0 密钥。证据见 `docs/verification.md` 任务 1.4 节与 `tmp/task14-20261118/`。真实课程网关与模型质量、Office/PDF 容器格式、8.5 全环境隔离与 8.6 备份恢复仍未验证。**
 - [ ] 1.5 共同将 docs/api-contract.md 固化为 OpenAPI 3.1 与 Candidate/QualityReport JSON Schema；验证正反例、422/403/404/503 四类失败场景，以及路由、鉴权、参数、嵌入副本检查。
 - [ ] 1.6 共同建立题卷/题目/来源/尝试/检查/审核迁移；验证 MySQL 8.4 空库和旧库升级、跨班组合约束及唯一键。
 - [ ] 1.7 共同建立任务/幂等/评测/审计迁移；验证重复执行和局部失败修复，禁止修改已应用迁移。
@@ -75,7 +75,7 @@
 - [ ] 8.2 在 Compose 验证完整组卷审核导出、worker 重启、非 root、只读根与私有文件访问；记录实际结果。
 - [ ] 8.3 回归已有问答检索与 SSE 经 nginx 不缓冲；验证旧功能未回退。
 - [ ] 8.4 完成中文部署/演示说明、脱敏评测摘要和验收追踪矩阵；验证每项能力都有对应证据。
-- [ ] 8.5 共同实现并验证 healthz/readyz、SIGTERM、JSON 日志和环境隔离；验证就绪探针 2 秒内失败、API 15 秒及 worker 20 秒停机、日志无敏感信息。
+- [ ] 8.5 共同实现并验证 healthz/readyz、SIGTERM、JSON 日志和环境隔离；验证就绪探针 2 秒内失败、API 15 秒及 worker 20 秒停机、日志无敏感信息。healthz/readyz、SIGTERM 预算与 JSON 日志已在任务 1.4 的隔离 Compose 环境验证；本项仍保留为交付阶段的全环境隔离、留存/轮转与联合复核，不提前勾选。
 - [ ] 8.6 共同完成备份恢复、删除清单与数据留存任务；演练恢复后已删除讲义不可读，记录 RPO/RTO 实测并检查 24 小时/2 小时目标，不把目标当结果。
 - [ ] 8.7 共同落实每 PR/每周依赖扫描、独立复核（可选）和例外记录；验证扫描失败或不可达阻断、越权不可豁免、超过 400 行或 20 文件有分块复核说明。
 - [ ] 8.8 仅在任务和验收完成后同步主规约、归档变更；运行 OpenSpec 全量严格校验，记录归档位置与结果。
