@@ -49,7 +49,22 @@ Totals: 14 passed, 0 failed (14 items)
 ## 如实说明
 
 1. 本机是 Windows，未安装 `make`；`make check` 与 `npm run check` 是同一条命令，本地跑的是后者，CI 跑前者（Ubuntu runner）。这一点不隐瞒。
-2. CI 工作流已随仓库提交，但**分支保护规则需要在 GitHub 仓库设置里启用**，本机没有仓库管理员令牌，未验证保护是否已生效。报告第 5 节按这个事实写，不宣称「已开启 main 保护」。
+2. ~~CI 工作流已随仓库提交，但分支保护规则需要在 GitHub 仓库设置里启用，未验证保护是否已生效。~~ **2026-12-06 已启用并实测**，见下节。
+
+## CI 与分支保护（2026-12-06 验证）
+
+- GitHub Actions 共 6 次运行（`gate` 工作流）：最近一次 push 到 `main` 为运行 #6（`actions/runs/47654463187`，success）；PR #1 的 `pull_request` 运行为 #5（`actions/runs/47654439515`，success），PR #1 在检查通过后合入（合并提交 `95fc15e`）。
+- 直接 push 受保护分支的实测：
+
+```text
+remote:
+remote: - Changes must be made through a pull request.
+remote:
+! [remote rejected] protection-check -> main (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/xugaopeng0/traceable-ai-quiz.git'
+```
+
+- 结论：`main` 已保护，改动必须经 PR 合入；本文件这次更新同样通过 PR 提交，而不是直接推 `main`。
 3. 红绿演练的失败是注入的演练用例，不是历史事故；目的是证明门禁确实会阻断，而不是走形式。
 
 ## 相关文件
