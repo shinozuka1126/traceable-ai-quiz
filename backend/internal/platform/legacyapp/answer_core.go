@@ -24,8 +24,9 @@ type AnswerOutcome struct {
 }
 
 // AnswerKnowledge 执行一次知识库问答：检索 → 组装提示 → 调用网关 → 清洗引用。
-// 调用方负责鉴权；本方法只做业务，不写 HTTP 响应。
-func (a *App) AnswerKnowledge(ctx context.Context, classID string, u *User, query, mode string) (AnswerOutcome, error) {
+// 调用方负责鉴权；本方法只做业务，不写 HTTP 响应。history 只接受 user/assistant
+// 轮次，客户端注入的 system 消息由 normalizeHistory 丢弃。
+func (a *App) AnswerKnowledge(ctx context.Context, classID string, u *User, query, mode string, history []chatMessage) (AnswerOutcome, error) {
 	query = strings.TrimSpace(query)
 	if utf8.RuneCountInString(query) < 1 || utf8.RuneCountInString(query) > 1000 {
 		return AnswerOutcome{}, fail(400, "提问须为 1–1000 字")
@@ -78,7 +79,7 @@ func (a *App) AnswerKnowledge(ctx context.Context, classID string, u *User, quer
 	if mode == AnswerModeDirect {
 		systemPrompt += "\n\n" + directAnswerDirective
 	}
-	messages := buildAnswerMessages(systemPrompt, query, ordered, nil)
+	messages := buildAnswerMessages(systemPrompt, query, ordered, normalizeHistory(history))
 	promptLength := 0
 	for _, message := range messages {
 		promptLength += len([]rune(message.Content))

@@ -2975,3 +2975,76 @@ PASS MySQL 恢复健康后同一请求 200
 ### 3. 说明
 
 此前验收记录里「503 未实测」已由上面的真实停库补齐；PDF 失败反馈的浏览器模拟（route fulfill）与真实 503 是两条不同证据，均已记录。
+
+## 2026-12-06 Windows 本地全链路复跑（xk 环境）
+
+环境：Windows 11 专业版（10.0.26300）；Docker 29.8.0 / Compose 5.5.1；Node v24.20.0 / npm 11.4.2；容器内 Go 1.26.11 linux/amd64；MySQL 8.4 与 Qdrant 1.15.1 使用仓库锁定摘要。分支 `chore/local-acceptance-20261206`，基线 `e06cd0e`。原始日志位于被忽略的 `tmp/acceptance-20261206/`。
+
+### 1. 一键门禁与 Windows 换行修复
+
+首次 `npm run check` 在 dataset 步失败：工作区 `qa.jsonl`/`generation.jsonl` 的 SHA-256 为 `f2cae705…`/`548f5373…`，清单声明 `b93359a0…`/`73790d70…`。原因是 Windows 的 `core.autocrlf=true` 把 LF 检出为 CRLF；按内容哈希校验的数据集不接受这种工作区改写。
+
+新增 `.gitattributes` 固定 `*.jsonl` 与 `eval/datasets/**` 为 LF，并重新检出两个文件后，`npm run check` 八步全绿、**exit 0**（`check-2.log`）：
+
+- dataset：54 例（开发 39 / 保留 15，可答 36 / 拒答 9，出题 9）；
+- spec：14 passed / 0 failed；
+- contract：3 个副本一致；
+- go/frontend：容器内 `go test ./... && go vet ./...`、`tsc --noEmit && vite build` 均通过（45 modules）；
+- skeleton：隔离容器健康/401/404/405/422/503、非 root、只读根与 27 条 JSON 日志通过。
+
+说明：`npm run check` 内的 Go 步骤未设置 `MYSQL_TEST_DSN`，数据库用例会跳过；真实库测试单独执行，见第 3 节。
+
+### 2. platform Compose 与运行加固
+
+`docker compose --profile platform up --build -d --wait`（GOPROXY=`https://goproxy.cn,direct`）**exit 0**（`compose-up.log`）。`/api/healthz` 与 `/api/readyz` 均 200，readyz 为 `{"checks":{"migrations":"ok","mysql":"ok","qdrant":"ok"},"status":"ready"}`（`healthz.txt`/`readyz.txt`）。9 个迁移全部 applied（000–008）。
+
+容器加固实测（`docker inspect`）：api/worker `65532:65532`、web `101:101`，三者 `ReadonlyRootfs=true`、`Privileged=false`、`CapDrop=[ALL]`；api/web/worker 共 86 行运行日志全部可解析为 JSON，非 JSON 0 行。
+
+发现三处启动期问题：
+
+- `KNOWLEDGE_ENABLED=false` 且配置 `DATABASE_URL` 时，worker 按设计拒绝启动并持续重启（`CONFIG_INVALID`）；改为 `true` 后正常。Compose 模板默认 false，平台演示需显式开启。
+- 首次启动 api 与 worker 并发创建 Qdrant 集合，worker 收到一次 409/500 并记录 `WORKER_START_FAILED`，随后集合由 api 建成、worker 正常启动；该竞态不阻断，但会留下一条 ERROR。
+- `up --wait` 在 worker 无 healthcheck 时，首次 worker 崩溃重启仍返回 exit 0；部署验收需额外核对 worker 状态，不能只看 Compose 退出码。
+
+### 3. 真实 MySQL/Qdrant 下的 Go 全量测试
+
+使用隔离库 `teaching_test`（与演示库 `teaching` 分开）与 Compose 内 Qdrant：
+
+```sh
+docker run --rm --network traceable-ai-quiz_default -v "$PWD/backend:/src" -w /src \
+  -e MYSQL_TEST_DSN=... -e MYSQL_MIGRATION_TEST_DSN=... -e QDRANT_TEST_URL=http://qdrant:6333 \
+  golang:1.26.11-alpine sh -c 'go test -p 1 -count=1 ./... && go vet ./...'
+```
+
+首轮 **exit 1**，暴露两个真实缺陷（`dbtests.log`）：
+
+1. `TestAskDropsInjectedSystemAndFailsClearly`：`POST /knowledge/ask` 解析了 `history` 却没有传给 `AnswerKnowledge`，`buildAnswerMessages` 固定传 `nil`，历史用户轮次被丢弃。
+2. `TestEmptyDatabaseRepeatAndConcurrentApply`：测试硬编码 6 个迁移，而仓库已有 9 个（004–008 追加后未更新）。
+
+修复后定点复验通过（`dbtests-fix.log`），再跑全量 **exit 0**（`dbtests-2.log`）：legacyapp 311.5s、httpapi 457.6s、migrations 86.2s，attempts/runner/jobs/sources/worker 等全部 ok，`go vet` 同轮 exit 0。未设置 `MYSQL_TEST_DSN_NGRAM3`，`ngram_token_size=3` 的启动守卫负例本轮跳过。
+
+### 4. 知识库/SSE 回归
+
+`node scripts/regression-knowledge.mjs`（真实 MySQL + Qdrant + 本地网关替身，4 维确定性嵌入）：**29/29 PASS**（`regression-knowledge.log`），覆盖索引 45 秒内 ready、关键字/向量/混合检索、原文回表、SSE 6 个 delta 且 `x-accel-buffering=no`、`done=complete`、会话落库、同班 200 / 非成员 403。修复后重建 api/worker 镜像并复跑，仍 **29/29 PASS**（`regression-knowledge-after-fix.log`）。
+
+### 5. 浏览器回归
+
+`npm run test:browser`（`BROWSER_CHANNEL=msedge`，本机 Edge；Playwright Chromium 下载在受限网络下无进展）：**35/35 PASS**（`browser.log`，截图 `browser/`），覆盖登录/班级/成员/讲义上传下载字节一致/索引/三模式检索/原文面板/401/403/404/跨班不泄露/依赖不可达与恢复，以及 1440、768、375 px 无水平溢出、无页面 JavaScript 异常。
+
+### 6. 未执行与阻断
+
+| 项 | 状态 | 原因 |
+| --- | --- | --- |
+| `npm run security:go` 依赖扫描 | **BLOCKED（exit 2）** | 容器内 `proxy.golang.org` 连接被拒绝，govulncheck 无法安装（`security-go.log`）；按规则不沿用历史扫描结果 |
+| 真实课程网关（DeepSeek/百炼）生成、16 例快速集、质量评测与基线 | **未执行** | 环境无真实网关凭证；本地替身只验证链路与安全边界，不代表模型质量 |
+| Playwright Chromium 通道 | **未执行** | 下载停滞，改用 Edge；结论仅覆盖 Edge |
+| `MYSQL_TEST_DSN_NGRAM3` 守卫 | **未执行** | 未启动 ngram=3 的第二实例 |
+
+### 7. 本次代码改动
+
+- `.gitattributes`：`*.jsonl`、`eval/datasets/**` 固定 LF，修复 Windows 新鲜克隆的哈希误报。
+- `backend/internal/platform/legacyapp/{answer.go,answer_core.go}`、`backend/cmd/api/main.go`：`AnswerKnowledge` 接收并 `normalizeHistory` 处理历史轮次；评测桥接显式传 `nil`。
+- `backend/migrations/migrations_test.go`：迁移数量由包内 `*.sql` 动态推导，新增迁移不再需要改测试。
+- `.gitignore`：忽略本地 npm 缓存 `.npm-cache/`。
+
+**结论**：除依赖扫描与真实模型质量两类外部依赖外，本机可复现的工程门禁、真实数据库集成、知识库/SSE 与浏览器回归均通过；上述阻断项不得在答辩或文档中写成通过。

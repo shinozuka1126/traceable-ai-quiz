@@ -1,0 +1,5 @@
+# 仓库按内容哈希校验评测数据集；Windows 的 core.autocrlf 会把工作区文件改成 CRLF，
+# 导致新鲜克隆上 `npm run check` 的 dataset 步骤误报 HASH_MISMATCH。
+# 这些文件在 Git 与工作区都必须保持 LF，保证跨平台哈希一致。
+*.jsonl text eol=lf
+eval/datasets/** text eol=lf

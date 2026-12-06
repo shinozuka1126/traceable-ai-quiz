@@ -126,7 +126,7 @@ func (a *App) askKnowledge(w http.ResponseWriter, r *http.Request, u *User) erro
 		return fail(400, "mode 只能是 guided 或 direct")
 	}
 	// 业务逻辑与评测执行共用 AnswerKnowledge，处理器只负责翻译成 HTTP 响应。
-	outcome, err := a.AnswerKnowledge(r.Context(), classID, u, input.Query, mode)
+	outcome, err := a.AnswerKnowledge(r.Context(), classID, u, input.Query, mode, input.History)
 	if err != nil {
 		return err
 	}

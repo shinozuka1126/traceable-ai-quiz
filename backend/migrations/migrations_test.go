@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -65,11 +66,25 @@ func apply(t *testing.T, db *sql.DB, ctx context.Context) []Result {
 	return results
 }
 
+// expectedMigrationCount 从包内实际 SQL 文件数推导期望值，新增迁移时无需再改测试。
+func expectedMigrationCount(t *testing.T) int {
+	t.Helper()
+	names, err := filepath.Glob("*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) == 0 {
+		t.Fatal("未找到任何迁移文件")
+	}
+	return len(names)
+}
+
 func TestEmptyDatabaseRepeatAndConcurrentApply(t *testing.T) {
 	db, ctx := migrationDB(t)
+	want := expectedMigrationCount(t)
 	results := apply(t, db, ctx)
-	if len(results) != 6 {
-		t.Fatalf("应执行 6 个迁移文件，实际 %d", len(results))
+	if len(results) != want {
+		t.Fatalf("应执行 %d 个迁移文件，实际 %d", want, len(results))
 	}
 	for _, result := range results {
 		if result.Status != "applied" {
@@ -84,8 +99,8 @@ func TestEmptyDatabaseRepeatAndConcurrentApply(t *testing.T) {
 		}
 	}
 	var count int
-	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM schema_migrations`).Scan(&count); err != nil || count != 6 {
-		t.Fatalf("schema_migrations 应为 6 行，实际 %d (%v)", count, err)
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM schema_migrations`).Scan(&count); err != nil || count != want {
+		t.Fatalf("schema_migrations 应为 %d 行，实际 %d (%v)", want, count, err)
 	}
 	// 并发执行：GET_LOCK 串行化，二者都成功。
 	resetSchema(t, db)

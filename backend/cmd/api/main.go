@@ -372,7 +372,7 @@ func (b qaBridge) AnswerForEval(ctx context.Context, classID, actorID, question 
 		return evalcampaign.QAResult{}, errors.New("知识库问答未启用")
 	}
 	user := &legacyapp.User{ID: actorID, Role: "teacher"}
-	outcome, err := b.app.AnswerKnowledge(ctx, classID, user, question, legacyapp.AnswerModeDirect)
+	outcome, err := b.app.AnswerKnowledge(ctx, classID, user, question, legacyapp.AnswerModeDirect, nil)
 	if err != nil {
 		return evalcampaign.QAResult{}, err
 	}

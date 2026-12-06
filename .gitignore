@@ -11,6 +11,7 @@
 
 # 依赖、构建与测试产物
 node_modules/
+.npm-cache/
 dist/
 build/
 coverage/
