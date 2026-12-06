@@ -2928,3 +2928,50 @@ PASS 退班后阅读显示无权限（403）
 
 - 契约与规约：`spec:validate` 13/13；`npm run check` 见本轮门禁日志。
 - 测试产生的临时讲义（危险语法样本、空白样本、测试 PDF）在脚本结束时清理。
+
+## 2026-12-06 讲义阅读评审修复：PDF 失败反馈、状态化重试、回归脚本适配
+
+评审指出三处问题，本节记录修复与新增验证。
+
+### 1. 修复
+
+| 问题 | 修复 |
+| --- | --- |
+| PDF 加载失败仍显示空白框 | 打开前用 `Range: bytes=0-0` 探测同源文件接口：403/404/503 分别映射为无权限/不可用/依赖故障，失败时不渲染 iframe，保留「返回讲义」 |
+| 重试依赖错误文案 | 改为按 HTTP 状态与网络异常判断（`0/502/503/504` 可重试），`LoadFailure` 记录 `status` 与 `retryable`，不再匹配「503/暂不可用」字符串 |
+| 旧回归脚本仍操作旧界面 | `scripts/browser-smoke.mjs` 增加 `ensureUploadForm()`（默认收起时先展开）、下载链接改为「下载原文件」 |
+| 验收脚本留在 `tmp` | 移入 `scripts/handout-reader-{acceptance,edge,failure-states,two-page,dependency-failure}.mjs` 并加 npm 入口 |
+
+### 2. 新增验证
+
+`node scripts/handout-reader-failure-states.mjs`（13/13 PASS）：
+
+```text
+PASS PDF 503 显示错误 + 请求号 + 重试 + 返回，且不渲染内嵌框
+PASS PDF 重试成功显示内嵌
+PASS PDF 403 显示无权限且不提供重试
+PASS PDF 404 显示不可用
+PASS TXT 断网显示错误并提供重试，恢复后重试成功显示正文
+```
+
+`node scripts/handout-reader-two-page.mjs`（6/6 PASS）：
+
+```text
+PASS 生成并上传两页 PDF（服务端字节含 2 个 /Type /Page）
+PASS preview 返回完整两页内容（200）
+PASS 内嵌框出现，文件请求 206/200，下载入口保留
+```
+
+**未完成**：headless Chromium 不渲染 PDF 查看器（截图 47 为空白 iframe 区域），因此**第二页实际翻页与版式观感**仍需真实浏览器人工确认，任务 2.2 保持未勾选。
+
+`node scripts/handout-reader-dependency-failure.mjs`（6/6 PASS，真实停依赖）：
+
+```text
+PASS 正常情况下读取 200
+PASS 停掉 MySQL 后 503（含 request_id，错误「依赖服务暂不可用，请稍后重试」）
+PASS MySQL 恢复健康后同一请求 200
+```
+
+### 3. 说明
+
+此前验收记录里「503 未实测」已由上面的真实停库补齐；PDF 失败反馈的浏览器模拟（route fulfill）与真实 503 是两条不同证据，均已记录。

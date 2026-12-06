@@ -19,32 +19,77 @@ export function fileURL(handoutID: string, preview: boolean): string {
 
 type LoadState = 'loading' | 'ready' | 'empty' | 'error'
 
+// 读取失败的类型：决定是否给重试入口。
+type LoadFailure = {
+  message: string
+  requestID: string
+  status: number // 0 表示网络异常
+  retryable: boolean
+}
+
+const RETRYABLE_STATUS = new Set([0, 502, 503, 504])
+
+async function describeFailure(response: Response): Promise<LoadFailure> {
+  const status = response.status
+  const body = await response.json().catch(() => null) as { error?: string; message?: string; request_id?: string } | null
+  const requestID = body?.request_id ?? response.headers.get('X-Request-ID') ?? ''
+  const fallback = status === 403 ? '没有权限阅读这份讲义'
+    : status === 404 ? '讲义不存在或已被删除'
+      : status === 401 ? '登录已失效，请重新登录'
+        : `读取失败（HTTP ${status}）`
+  return {
+    message: body?.error ?? body?.message ?? fallback,
+    requestID,
+    status,
+    retryable: RETRYABLE_STATUS.has(status),
+  }
+}
+
 // 站内阅读视图：占用班级内容区，页头提供返回与下载。
 export function HandoutReader({ handout, onBack }: { handout: Handout; onBack: () => void }) {
   const kind = readerKind(handout)
-  const [state, setState] = useState<LoadState>(kind === 'text' ? 'loading' : 'ready')
+  const [state, setState] = useState<LoadState>('loading')
   const [text, setText] = useState('')
-  const [error, setError] = useState<{ message: string; requestID: string } | null>(null)
+  const [failure, setFailure] = useState<LoadFailure | null>(null)
   const [attempt, setAttempt] = useState(0)
   const controllerRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    if (kind !== 'text') return
+    if (kind === null) { setState('ready'); return }
     // 切换讲义或卸载时终止上一次读取，避免旧正文串页。
     controllerRef.current?.abort()
     const controller = new AbortController()
     controllerRef.current = controller
     setState('loading')
     setText('')
-    setError(null)
+    setFailure(null)
 
     const load = async () => {
       try {
+        if (kind === 'pdf') {
+          // PDF 交给浏览器内嵌渲染；先用一小段 Range 探测授权与依赖状态，
+          // 这样 403/404/503 能被页面感知，而不是默默显示一个空白框。
+          const response = await fetch(fileURL(handout.id, true), {
+            credentials: 'include',
+            headers: { Range: 'bytes=0-0' },
+            signal: controller.signal,
+          })
+          if (controller.signal.aborted) return
+          if (!response.ok && response.status !== 206) {
+            setFailure(await describeFailure(response))
+            setState('error')
+            return
+          }
+          // 读掉探测响应，释放连接。
+          await response.arrayBuffer().catch(() => null)
+          if (controller.signal.aborted) return
+          setState('ready')
+          return
+        }
+
         const response = await fetch(fileURL(handout.id, false), { credentials: 'include', signal: controller.signal })
         if (!response.ok) {
-          const body = await response.json().catch(() => null) as { error?: string; message?: string; request_id?: string } | null
-          const message = body?.error ?? body?.message ?? `读取失败（HTTP ${response.status}）`
-          setError({ message, requestID: body?.request_id ?? response.headers.get('X-Request-ID') ?? '' })
+          setFailure(await describeFailure(response))
           setState('error')
           return
         }
@@ -55,7 +100,14 @@ export function HandoutReader({ handout, onBack }: { handout: Handout; onBack: (
         setState('ready')
       } catch (cause) {
         if (controller.signal.aborted) return
-        setError({ message: cause instanceof Error ? cause.message : '读取失败', requestID: '' })
+        const aborted = cause instanceof DOMException && cause.name === 'AbortError'
+        if (aborted) return
+        setFailure({
+          message: '网络不可达，请检查连接后重试',
+          requestID: '',
+          status: 0,
+          retryable: true,
+        })
         setState('error')
       }
     }
@@ -78,9 +130,9 @@ export function HandoutReader({ handout, onBack }: { handout: Handout; onBack: (
       {state === 'empty' && <Empty>这份讲义没有可显示的正文。</Empty>}
       {state === 'error' && (
         <Failure
-          message={error?.message ?? '读取失败'}
-          requestID={error?.requestID}
-          onRetry={error?.message.includes('503') || error?.message.includes('暂不可用') ? () => setAttempt(value => value + 1) : undefined}
+          message={failure?.message ?? '读取失败'}
+          requestID={failure?.requestID}
+          onRetry={failure?.retryable ? () => setAttempt(value => value + 1) : undefined}
         />
       )}
       {state === 'ready' && kind === 'text' && (

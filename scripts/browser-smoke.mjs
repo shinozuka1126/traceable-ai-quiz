@@ -203,7 +203,16 @@ try {
   check('无索引检索返回 no_ready_documents 空态', (await noReadyResponse.json())?.status === 'no_ready_documents')
   await tab('讲义').click()
 
+  // 上传表单默认收起：先展开再选文件。
+  const ensureUploadForm = async () => {
+    if (await page.locator('#handout-file').count() === 0) {
+      await page.getByRole('button', { name: '上传讲义', exact: true }).click()
+      await page.locator('#handout-file').waitFor()
+    }
+  }
+
   // 5. 非法上传由真实服务拒绝；有效上传先注入 503 再重试成功。
+  await ensureUploadForm()
   await page.locator('#handout-file').setInputFiles({ name: 'invalid.txt', mimeType: 'text/plain', buffer: Buffer.from([0, 1, 2, 3]) })
   const invalidPromise = waitResponse('POST', `/api/classes/${created.id}/handouts`)
   await page.getByRole('button', { name: '上传讲义', exact: true }).click()
@@ -213,6 +222,7 @@ try {
   check('非法上传显示请求号', (await alert().textContent())?.includes('请求号'))
   check('非法上传不产生讲义行', await page.getByText('invalid.txt', { exact: false }).count() === 0)
 
+  await ensureUploadForm()
   await page.locator('#handout-file').setInputFiles({ name: handoutFilename, mimeType: 'text/plain', buffer: handoutBytes })
   await page.getByLabel('标题（可选）').fill(handoutTitle)
   const uploadPattern = new RegExp(`/api/classes/${created.id}/handouts$`)
@@ -242,7 +252,7 @@ try {
   // 6. 浏览器下载事件与逐字节比对。
   const [handoutDownload] = await Promise.all([
     page.waitForEvent('download'),
-    handoutRow(handoutTitle).getByRole('link', { name: '下载', exact: true }).click(),
+    handoutRow(handoutTitle).getByRole('link', { name: '下载原文件', exact: true }).click(),
   ])
   const handoutPath = join(artifactDir, `download-${handoutFilename}`)
   await handoutDownload.saveAs(handoutPath)
