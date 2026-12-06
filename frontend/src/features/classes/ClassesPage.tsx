@@ -1,27 +1,32 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { api, ApiError, type Classroom, type Handout, type User } from '../../api/client'
 import { Empty, Failure, Loading } from '../../components/States'
 import { HandoutsPanel } from '../handouts/HandoutsPanel'
 import { KnowledgePanel } from '../knowledge/KnowledgePanel'
+import { QuizWorkbench } from '../quiz/QuizWorkbench'
+import { StudentPractice } from '../practice/StudentPractice'
 
 type Detail = { classroom: Classroom; members: User[]; handouts: Handout[] }
 
-export function ClassesPage({ user }: { user: User }) {
+export function ClassesPage({ user, picker }: { user: User; picker: RefObject<HTMLDialogElement | null> }) {
   const [classes, setClasses] = useState<Classroom[] | null>(null)
   const [listError, setListError] = useState<{ message: string; requestID: string } | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [detail, setDetail] = useState<Detail | null>(null)
   const [detailError, setDetailError] = useState<{ message: string; requestID: string } | null>(null)
-  const [tab, setTab] = useState<'handouts' | 'knowledge' | 'members'>('handouts')
+  const [tab, setTab] = useState<'handouts' | 'knowledge' | 'quiz' | 'practice' | 'members'>('handouts')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [inviteCode, setInviteCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<{ message: string; requestID: string } | null>(null)
 
+  const detailRequest = useRef(0)
   const loadClasses = async () => {
     try {
-      setClasses(await api.classes())
+      const list = await api.classes()
+      setClasses(list)
+      setSelected(current => list.find(entry => entry.id === current)?.id ?? list[0]?.id ?? null)
       setListError(null)
     } catch (cause) {
       setClasses(null)
@@ -30,10 +35,14 @@ export function ClassesPage({ user }: { user: User }) {
   }
 
   const loadDetail = async (id: string) => {
+    const request = ++detailRequest.current
     try {
-      setDetail(await api.classDetail(id))
+      const result = await api.classDetail(id)
+      if (request !== detailRequest.current) return
+      setDetail(result)
       setDetailError(null)
     } catch (cause) {
+      if (request !== detailRequest.current) return
       setDetail(null)
       setDetailError(cause instanceof ApiError ? { message: cause.message, requestID: cause.requestID } : { message: '网络不可达，请重试', requestID: '' })
     }
@@ -41,6 +50,15 @@ export function ClassesPage({ user }: { user: User }) {
 
   useEffect(() => { void loadClasses() }, [])
   useEffect(() => { if (selected) void loadDetail(selected) }, [selected])
+
+  const chooseClass = (id: string) => {
+    setActionError(null)
+    setDetailError(null)
+    if (id === selected) void loadDetail(id)
+    else { detailRequest.current++; setDetail(null); setSelected(id) }
+    setTab('handouts')
+    picker.current?.close()
+  }
 
   const create = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -50,7 +68,7 @@ export function ClassesPage({ user }: { user: User }) {
       const created = await api.createClass(name.trim(), description.trim())
       setName(''); setDescription('')
       await loadClasses()
-      setSelected(created.id)
+      chooseClass(created.id)
     } catch (cause) {
       setActionError(cause instanceof ApiError ? { message: cause.message, requestID: cause.requestID } : { message: '网络不可达，请重试', requestID: '' })
     } finally { setBusy(false) }
@@ -64,7 +82,7 @@ export function ClassesPage({ user }: { user: User }) {
       const joined = await api.joinClass(inviteCode.trim())
       setInviteCode('')
       await loadClasses()
-      setSelected(joined.id)
+      chooseClass(joined.id)
     } catch (cause) {
       setActionError(cause instanceof ApiError ? { message: cause.message, requestID: cause.requestID } : { message: '网络不可达，请重试', requestID: '' })
     } finally { setBusy(false) }
@@ -91,15 +109,15 @@ export function ClassesPage({ user }: { user: User }) {
   const canEdit = Boolean(isOwner && classroom && !classroom.archived)
 
   return (
-    <div className="layout">
-      <aside className="sidebar">
-        <h2>我的班级</h2>
+    <div className="class-workspace">
+      <dialog ref={picker} className="class-picker sidebar" aria-labelledby="class-picker-title">
+        <header><h2 id="class-picker-title">我的班级</h2><button type="button" onClick={() => picker.current?.close()}>关闭</button></header>
         {listError && <Failure message={listError.message} requestID={listError.requestID} onRetry={() => void loadClasses()} />}
         {classes === null && !listError ? <Loading label="正在加载班级…" /> : classes && classes.length === 0 ? <Empty>尚无班级。{user.role === 'teacher' ? '创建第一个班级。' : '用邀请码加入班级。'}</Empty> : classes && (
           <ul className="class-list">
             {classes.map(item => (
               <li key={item.id}>
-                <button type="button" className={selected === item.id ? 'active' : ''} onClick={() => { setSelected(item.id); setTab('handouts') }}>
+                <button type="button" className={selected === item.id ? 'active' : ''} onClick={() => chooseClass(item.id)}>
                   <strong>{item.name}</strong>
                   <span>{item.archived ? '已归档 · ' : ''}{item.member_count} 人 · {item.handout_count} 份讲义</span>
                 </button>
@@ -123,10 +141,13 @@ export function ClassesPage({ user }: { user: User }) {
           </form>
         )}
         {actionError && <Failure message={actionError.message} requestID={actionError.requestID} />}
-      </aside>
+      </dialog>
 
       <section className="content">
-        {!selected ? <Empty>从左侧选择班级，查看讲义、知识库与成员。</Empty> : detailError ? <Failure message={detailError.message} requestID={detailError.requestID} onRetry={() => void loadDetail(selected)} /> : (!classroom || !detail) ? <Loading label="正在加载班级详情…" /> : (
+        {actionError && !picker.current?.open && <Failure message={actionError.message} requestID={actionError.requestID} />}
+        {!selected && listError ? <Failure message={listError.message} requestID={listError.requestID} onRetry={() => void loadClasses()} /> :
+          !selected && classes === null ? <Loading label="正在加载班级…" /> :
+          !selected ? <Empty>尚无班级。<button type="button" onClick={() => picker.current?.showModal()}>打开我的班级</button></Empty> : detailError ? <Failure message={detailError.message} requestID={detailError.requestID} onRetry={() => void loadDetail(selected)} /> : (!classroom || !detail) ? <Loading label="正在加载班级详情…" /> : (
           <>
             <header className="class-head">
               <div>
@@ -140,10 +161,15 @@ export function ClassesPage({ user }: { user: User }) {
             <nav className="tabs">
               <button type="button" className={tab === 'handouts' ? 'active' : ''} onClick={() => setTab('handouts')}>讲义</button>
               <button type="button" className={tab === 'knowledge' ? 'active' : ''} onClick={() => setTab('knowledge')}>知识库</button>
+              {user.role === 'student'
+              ? <button type="button" className={tab === 'practice' ? 'active' : ''} onClick={() => setTab('practice')}>做题</button>
+              : <button type="button" className={tab === 'quiz' ? 'active' : ''} onClick={() => setTab('quiz')}>组卷</button>}
               <button type="button" className={tab === 'members' ? 'active' : ''} onClick={() => setTab('members')}>成员</button>
             </nav>
             {tab === 'handouts' && <HandoutsPanel classID={classroom.id} handouts={detail.handouts} canEdit={canEdit} onChanged={async () => { await loadDetail(classroom.id); await loadClasses() }} />}
             {tab === 'knowledge' && <KnowledgePanel classID={classroom.id} canEdit={canEdit} />}
+            {tab === 'quiz' && user.role !== 'student' && <QuizWorkbench key={classroom.id} classID={classroom.id} handouts={detail.handouts} canEdit={canEdit} />}
+            {tab === 'practice' && <StudentPractice key={classroom.id} classID={classroom.id} archived={classroom.archived} />}
             {tab === 'members' && (detail.members.length === 0 ? <Empty>暂无学生成员。</Empty> : (
               <table>
                 <thead><tr><th>姓名</th><th>账号</th><th>角色</th><th>操作</th></tr></thead>

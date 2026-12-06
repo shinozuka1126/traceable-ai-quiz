@@ -12,6 +12,7 @@ export function KnowledgePanel({ classID, canEdit }: { classID: string; canEdit:
   const [searchError, setSearchError] = useState<{ message: string; requestID: string } | null>(null)
   const [source, setSource] = useState<{ title: string; content: string; locator: string; download_url: string } | null>(null)
   const [answer, setAnswer] = useState('')
+  const [answerMode, setAnswerMode] = useState<'guided' | 'direct'>('guided')
   const [asking, setAsking] = useState(false)
   const [askError, setAskError] = useState<string | null>(null)
   const [citations, setCitations] = useState<Array<{ index: number; title: string; ordinal: number }>>([])
@@ -66,7 +67,7 @@ export function KnowledgePanel({ classID, canEdit }: { classID: string; canEdit:
         if (event.type === 'citations') setCitations(event.citations)
         if (event.type === 'error') setAskError(event.message)
         if (event.type === 'done' && event.status === 'no_ready_documents') setAskError('尚无可检索的讲义')
-      })
+      }, answerMode)
     } catch (cause) {
       setAskError(cause instanceof ApiError ? cause.message : '网络不可达，请重试')
     } finally {
@@ -117,6 +118,12 @@ export function KnowledgePanel({ classID, canEdit }: { classID: string; canEdit:
           </select>
         </label>
         <button type="submit" disabled={searching}>{searching ? '检索中…' : '检索'}</button>
+        <label>问答场景
+          <select value={answerMode} onChange={event => setAnswerMode(event.target.value as typeof answerMode)}>
+            <option value="guided">解题引导（默认）</option>
+            <option value="direct">直答（直接给结论）</option>
+          </select>
+        </label>
         <button type="button" className="primary" onClick={ask} disabled={asking || !query.trim()}>{asking ? '回答中…' : '依据讲义问答'}</button>
       </form>
       {searchError && <Failure message={searchError.message} requestID={searchError.requestID} />}

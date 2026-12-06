@@ -77,7 +77,7 @@ export class ApiError extends Error {
 
 type ErrorBody = { error?: string; code?: string; message?: string; request_id?: string }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   const response = await fetch(`/api${path}`, { credentials: 'include', ...init, headers })
@@ -141,12 +141,12 @@ export type AskEvent =
   | { type: 'error'; message: string }
 
 // ask 读取真实 SSE：先按行解析 event/data，再按空行分派事件。
-export async function askStream(classID: string, query: string, onEvent: (event: AskEvent) => void): Promise<void> {
+export async function askStream(classID: string, query: string, onEvent: (event: AskEvent) => void, mode: 'guided' | 'direct' = 'guided'): Promise<void> {
   const response = await fetch(`/api/classes/${encodeURIComponent(classID)}/knowledge/ask`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, app: 'qa' }),
+    body: JSON.stringify({ query, app: 'qa', mode }),
   })
   if (!response.ok) {
     let body: ErrorBody = {}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, ApiError, type User } from './api/client'
 import { LoginPage } from './features/auth/LoginPage'
 import { ClassesPage } from './features/classes/ClassesPage'
@@ -11,6 +11,7 @@ type Session =
   | { kind: 'error'; message: string; requestID: string }
 
 export function App() {
+  const classPicker = useRef<HTMLDialogElement>(null)
   const [session, setSession] = useState<Session>({ kind: 'loading' })
   const [health, setHealth] = useState<string>('检查中')
 
@@ -52,14 +53,15 @@ export function App() {
   return (
     <main>
       <header className="topbar">
-        <div className="brand">讲义 → 练习<span className="phase">基础平台</span></div>
+        <div className="brand"><span className="book-mark" aria-hidden="true" />讲义 → 练习<span className="phase">基础平台</span></div>
         <div className="who">
+          <button type="button" className="class-switch" aria-haspopup="dialog" onClick={() => classPicker.current?.showModal()}>我的班级 <span aria-hidden="true">⌄</span></button>
           <span>{session.user.name} · {roleLabel(session.user.role)}</span>
           <span className={`health ${health === 'API 已连接' || health.startsWith('API 已连接') ? 'ok' : 'bad'}`}>{health}</span>
           <button type="button" onClick={logout}>退出登录</button>
         </div>
       </header>
-      <ClassesPage user={session.user} />
+      <ClassesPage user={session.user} picker={classPicker} />
       <footer><span>徐焜 · 徐高鹏</span><span>React + TypeScript / Go / MySQL / Qdrant</span></footer>
     </main>
   )
