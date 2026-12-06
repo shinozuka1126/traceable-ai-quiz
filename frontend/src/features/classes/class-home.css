@@ -1,0 +1,44 @@
+.content.home-surface { overflow: visible; padding: 0; background: transparent; border: 0; box-shadow: none; }
+.class-home { display: grid; gap: 32px; margin: 8px auto 48px; }
+.home-greeting { display:block; min-width:0; padding:clamp(16px,3vw,48px) 0 8px; }
+.home-greeting h1 { margin:0; font-size:clamp(36px,4.6vw,64px); font-weight:650;
+  line-height:1.28; letter-spacing:-.035em; color:#242a32; overflow-wrap:anywhere; text-wrap:balance; }
+.home-greeting h1 strong { font-weight:inherit; color:#933447; }
+.greeting-wave { margin-inline-start:.22em; font-size:.72em; white-space:nowrap; }
+.home-greeting p { margin:16px 0 0; color:var(--muted); overflow-wrap:anywhere; }
+.home-greeting .badge { margin:12px 0 0; }
+.home-cards { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+button.home-card { --ink:#a43b4b; --wash:#f9e9ea; display:flex; gap:24px; align-items:center; text-align:left;
+  min-width:0; min-height:148px; padding:32px; border:1px solid #e8e5e3; border-radius:20px; color:#242a32; background:#fff;
+  box-shadow:0 5px 14px #33252c09,0 12px 28px #33252c06; transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease; }
+button.card-index { --ink:#426e69; --wash:#e8f2ef; }
+button.card-paper { --ink:#866033; --wash:#f8efdf; }
+button.card-people { --ink:#615888; --wash:#efecf7; }
+.card-copy { display:grid; gap:8px; }
+.card-copy strong { font-size:20px; }
+.card-copy small { font-size:14px; color:#626974; }
+.card-arrow { margin-left:auto; align-self:flex-start; color:var(--ink); font-size:20px; font-weight:400; }
+.module-icon { position:relative; display:inline-block; flex:none; width:56px; height:56px; border-radius:16px; color:var(--ink); background:var(--wash); }
+.module-icon i,.module-icon b { position:absolute; display:block; border:2px solid currentColor; }
+.icon-book i,.icon-book b { width:13px; height:19px; top:18px; left:16px; border-radius:3px 1px 1px 2px; transform:skewY(9deg); }
+.icon-book b { left:27px; transform:skewY(-9deg); }
+.icon-index i { width:22px; height:6px; top:17px; left:17px; border-radius:2px; box-shadow:0 8px var(--ink),0 16px var(--ink); }
+.icon-index b { display:none; }
+.icon-paper i { inset:14px 17px; border-radius:3px; transform:rotate(6deg); }
+.icon-paper b { width:10px; height:2px; top:24px; left:23px; border:0; background:currentColor; box-shadow:0 5px currentColor; transform:rotate(6deg); }
+.icon-people i,.icon-people b { width:10px; height:10px; top:16px; left:19px; border-radius:50%; }
+.icon-people b { top:19px; left:30px; width:8px; height:8px; }
+.icon-people i::after,.icon-people b::after { content:''; position:absolute; width:16px; height:9px; top:10px; left:-7px; border:2px solid; border-radius:12px 12px 4px 4px; }
+.icon-people b::after { width:9px; height:7px; left:0; border-left:0; }
+@media (hover:hover) {
+  button.home-card:not(.active):hover:enabled { background:white; transform:translateY(-4px); border-color:var(--ink); box-shadow:0 14px 28px #33252c18; }
+}
+button.home-card:active { transform:scale(.99); }
+@media(max-width:760px) {
+  .home-cards { grid-template-columns:1fr; gap:16px; }
+  .class-home { gap:24px; }
+  button.home-card { padding:24px; gap:16px; min-height:108px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  button.home-card,button.home-card:not(.active):hover:enabled,button.home-card:active { transform:none; transition:none; }
+}

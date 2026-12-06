@@ -80,7 +80,7 @@ async function createTeacher(username, displayName, token) {
 
 const tab = name => page.locator('.tabs button').filter({ hasText: name }).first()
 const classItem = name => page.locator('.class-list button').filter({ hasText: name }).first()
-const handoutRow = title => page.locator('.content tbody tr').filter({ hasText: title }).first()
+const handoutRow = title => page.locator('.handout-files tbody tr, .index-ledger > li').filter({ hasText: title }).first()
 const alert = () => page.getByRole('alert').last()
 
 async function selectClass(name) {
@@ -88,6 +88,7 @@ async function selectClass(name) {
   await expect(classItem(name)).toBeVisible({ timeout: 15000 })
   await classItem(name).click()
   await expect(page.getByRole('heading', { level: 1, name, exact: false })).toBeVisible({ timeout: 15000 })
+  await page.getByRole('button', { name: '讲义', exact: true }).click()
 }
 
 async function waitResponse(method, pathname) {
@@ -183,7 +184,9 @@ try {
   await selectClass(className)
   await page.unroute(detailDelayPattern)
   const detailPattern = new RegExp(`/api/classes/${created.id}$`)
+  await tab('成员').click()
   await expect(page.getByText('邀请码：', { exact: false })).toBeVisible()
+  await tab('讲义').click()
   await expect(page.getByText('本班尚无讲义', { exact: false })).toBeVisible()
   await page.screenshot({ path: join(artifactDir, 'class-detail-1440.png'), fullPage: true })
 
@@ -267,7 +270,7 @@ try {
   await page.reload()
   await selectClass(className)
   await tab('成员').click()
-  const memberRow = page.locator('tbody tr').filter({ hasText: '浏览器学生' }).first()
+  const memberRow = page.locator('.roster-grid > li').filter({ hasText: '浏览器学生' }).first()
   await expect(memberRow).toBeVisible()
   check('成员表显示同班学生角色', (await memberRow.textContent())?.includes('学生'))
 

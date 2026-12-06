@@ -16,6 +16,15 @@ function messageOf(cause: unknown): string {
   return cause instanceof ApiError ? cause.message : '网络不可达，正在自动重试'
 }
 
+const runDateFormat = new Intl.DateTimeFormat('zh-CN', {
+  month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+})
+
+function runDate(value: string) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : runDateFormat.format(date)
+}
+
 const POLL_MS = 2000
 
 export function QuizWorkbench({ classID, handouts, canEdit }: Props) {
@@ -230,7 +239,7 @@ export function QuizWorkbench({ classID, handouts, canEdit }: Props) {
       <aside className="quiz-list" aria-label="组卷任务列表">
         <header className="quiz-list-head">
           <h2>组卷任务</h2>
-          <button type="button" onClick={() => void loadRuns()}>刷新</button>
+          <button type="button" className="run-refresh" onClick={() => void loadRuns()}><span aria-hidden="true">↻</span> 刷新</button>
         </header>
         {error && <Failure message={error} onRetry={() => void loadRuns()} />}
         {runs === null ? (error ? null : <Loading label="正在加载任务…" />) : runs.length === 0 ? (error ? null : <Empty>还没有组卷任务。{canEdit ? '可从「新建组卷」创建第一个任务。' : '等待老师创建。'}</Empty>) : (
@@ -238,9 +247,17 @@ export function QuizWorkbench({ classID, handouts, canEdit }: Props) {
             {runs.map(run => (
               <li key={run.id}>
                 <button type="button" aria-current={selectedRun?.id === run.id || undefined} onClick={() => void openRun(run)}>
+                  <span className="run-caption">
+                    <span className={`run-status ${run.status}`}>{runStatusLabel[run.status]}</span>
+                    <time dateTime={run.created_at}>{runDate(run.created_at)}</time>
+                  </span>
                   <strong>{run.title}</strong>
-                  <span className={`badge ${run.status}`}>{runStatusLabel[run.status]}</span>
-                  <span className="meta">{run.accepted_count}/{run.requested_count} 题 · 已结算 {run.settled_slots}</span>
+                  <span className="run-metrics">
+                    <span>已生成 <b>{run.accepted_count}</b> / {run.requested_count} 题</span>
+                    <span>已结算 {run.settled_slots}</span>
+                  </span>
+                  {(run.status === 'running' || run.status === 'queued') && run.requested_count > 0 &&
+                    <progress className="run-progress" value={run.settled_slots} max={run.requested_count} aria-label="题位结算进度" />}
                 </button>
               </li>
             ))}

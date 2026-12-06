@@ -89,7 +89,7 @@ export function HandoutsPanel({ classID, handouts, canEdit, onChanged }: {
   return (
     <div>
       <div className="handouts-head">
-        <h2 id="handouts-heading" tabIndex={-1}>讲义</h2>
+        <h2 id="handouts-heading" tabIndex={-1}>文件列表</h2>
         {canEdit && (
           <button type="button" onClick={() => setShowUpload(value => !value)} disabled={busy}>
             {showUpload ? '收起上传' : '上传讲义'}
@@ -109,14 +109,14 @@ export function HandoutsPanel({ classID, handouts, canEdit, onChanged }: {
       )}
       {error && <Failure message={error.message} requestID={error.requestID} />}
       {handouts === null ? <Loading label="正在加载讲义…" /> : handouts.length === 0 ? <Empty>本班尚无讲义，{canEdit ? '请先上传 PDF、Word、PowerPoint、TXT 或 MD 文件。' : '等待教师上传。'}</Empty> : (
-        <table>
-          <thead><tr><th>标题</th><th>文件</th><th>大小</th><th>操作</th></tr></thead>
+        <table className="handout-files">
+          <thead><tr><th>标题</th><th>大小</th><th>操作</th></tr></thead>
           <tbody>
             {handouts.map(handout => {
               const readable = readerKind(handout) !== null
               return (
                 <tr key={handout.id}>
-                  <td>
+                  <td><div className="file-line"><span className="file-mark" aria-hidden="true">{handout.filename.split('.').pop()?.toUpperCase()}</span><div>
                     {readable ? (
                       <button
                         type="button"
@@ -129,8 +129,8 @@ export function HandoutsPanel({ classID, handouts, canEdit, onChanged }: {
                     ) : (
                       <span>{handout.title}</span>
                     )}
+                    <small className="file-name">{handout.filename}</small></div></div>
                   </td>
-                  <td>{handout.filename}</td>
                   <td>{(handout.size / 1024).toFixed(1)} KiB</td>
                   <td className="actions">
                     <a href={`/api/handouts/${encodeURIComponent(handout.id)}/file`}>下载原文件</a>

@@ -4,6 +4,8 @@ import { Empty, Failure, Loading } from '../../components/States'
 import { HandoutsPanel } from '../handouts/HandoutsPanel'
 import { KnowledgePanel } from '../knowledge/KnowledgePanel'
 import { QuizWorkbench } from '../quiz/QuizWorkbench'
+import './module-pages.css'
+import { moduleCards, ClassHome, type ClassModule } from './ClassHome'
 import { StudentPractice } from '../practice/StudentPractice'
 
 type Detail = { classroom: Classroom; members: User[]; handouts: Handout[] }
@@ -14,7 +16,7 @@ export function ClassesPage({ user, picker }: { user: User; picker: RefObject<HT
   const [selected, setSelected] = useState<string | null>(null)
   const [detail, setDetail] = useState<Detail | null>(null)
   const [detailError, setDetailError] = useState<{ message: string; requestID: string } | null>(null)
-  const [tab, setTab] = useState<'handouts' | 'knowledge' | 'quiz' | 'practice' | 'members'>('handouts')
+  const [tab, setTab] = useState<ClassModule | 'home'>('home')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [inviteCode, setInviteCode] = useState('')
@@ -56,7 +58,7 @@ export function ClassesPage({ user, picker }: { user: User; picker: RefObject<HT
     setDetailError(null)
     if (id === selected) void loadDetail(id)
     else { detailRequest.current++; setDetail(null); setSelected(id) }
-    setTab('handouts')
+    setTab('home')
     picker.current?.close()
   }
 
@@ -108,6 +110,9 @@ export function ClassesPage({ user, picker }: { user: User; picker: RefObject<HT
   const isOwner = classroom?.owner_id === user.id
   const canEdit = Boolean(isOwner && classroom && !classroom.archived)
 
+  const destinations = classroom ? moduleCards(classroom, user.role === 'student') : []
+  const current = destinations.find(entry => entry.module === tab)
+
   return (
     <div className="class-workspace">
       <dialog ref={picker} className="class-picker sidebar" aria-labelledby="class-picker-title">
@@ -143,48 +148,61 @@ export function ClassesPage({ user, picker }: { user: User; picker: RefObject<HT
         {actionError && <Failure message={actionError.message} requestID={actionError.requestID} />}
       </dialog>
 
-      <section className="content">
+      <section className={tab === 'home' && classroom && !detailError ? 'content home-surface' : current && !detailError ? 'content module-surface' : 'content'}>
         {actionError && !picker.current?.open && <Failure message={actionError.message} requestID={actionError.requestID} />}
         {!selected && listError ? <Failure message={listError.message} requestID={listError.requestID} onRetry={() => void loadClasses()} /> :
           !selected && classes === null ? <Loading label="正在加载班级…" /> :
-          !selected ? <Empty>尚无班级。<button type="button" onClick={() => picker.current?.showModal()}>打开我的班级</button></Empty> : detailError ? <Failure message={detailError.message} requestID={detailError.requestID} onRetry={() => void loadDetail(selected)} /> : (!classroom || !detail) ? <Loading label="正在加载班级详情…" /> : (
+          !selected ? <Empty>尚无班级。<button type="button" onClick={() => picker.current?.showModal()}>打开我的班级</button></Empty> : detailError ? <Failure message={detailError.message} requestID={detailError.requestID} onRetry={() => void loadDetail(selected)} /> : (!classroom || !detail) ? <Loading label="正在加载班级详情…" /> : tab === 'home' ? <ClassHome classroom={classroom} user={user} onOpen={setTab} /> : (
           <>
-            <header className="class-head">
-              <div>
-                <h1>{classroom.name}{classroom.archived && <span className="badge archived">已归档</span>}</h1>
-                <p className="meta">任课教师：{classroom.teacher} · {classroom.member_count} 名成员 · {classroom.handout_count} 份讲义</p>
-                {classroom.description && <p>{classroom.description}</p>}
-                {isOwner && classroom.invite_code && <p className="meta">邀请码：<code>{classroom.invite_code}</code>（仅任课教师可见）</p>}
+            <div className={`module-page tone-${current?.icon}`}>
+              <div className="module-path">
+                <button type="button" className="link" onClick={() => setTab('home')}>← 班级首页</button>
+                <span aria-hidden="true">/</span><span>{classroom.name}</span>
+                {classroom.archived && <span className="badge archived">已归档</span>}
               </div>
-              {isOwner && !classroom.archived && <button type="button" className="danger" onClick={archive} disabled={busy}>归档班级</button>}
-            </header>
-            <nav className="tabs">
-              <button type="button" className={tab === 'handouts' ? 'active' : ''} onClick={() => setTab('handouts')}>讲义</button>
-              <button type="button" className={tab === 'knowledge' ? 'active' : ''} onClick={() => setTab('knowledge')}>知识库</button>
-              {user.role === 'student'
-              ? <button type="button" className={tab === 'practice' ? 'active' : ''} onClick={() => setTab('practice')}>做题</button>
-              : <button type="button" className={tab === 'quiz' ? 'active' : ''} onClick={() => setTab('quiz')}>组卷</button>}
-              <button type="button" className={tab === 'members' ? 'active' : ''} onClick={() => setTab('members')}>成员</button>
-            </nav>
+              <header className="module-banner">
+                <div><h1>{current?.title}</h1><p>{current?.detail}</p></div>
+                <span aria-hidden="true" className="module-emblem">
+                  <span className={`module-icon icon-${current?.icon}`}><i /><b /></span>
+                </span>
+              </header>
+              <nav className="tabs module-tabs" aria-label="班级导航">
+                {destinations.map(entry => <button type="button" key={entry.module}
+                  aria-current={tab === entry.module ? 'page' : undefined}
+                  className={tab === entry.module ? 'active' : ''} onClick={() => setTab(entry.module)}>{entry.title}</button>)}
+              </nav>
+              <div className="module-body">
             {tab === 'handouts' && <HandoutsPanel classID={classroom.id} handouts={detail.handouts} canEdit={canEdit} onChanged={async () => { await loadDetail(classroom.id); await loadClasses() }} />}
             {tab === 'knowledge' && <KnowledgePanel classID={classroom.id} canEdit={canEdit} />}
             {tab === 'quiz' && user.role !== 'student' && <QuizWorkbench key={classroom.id} classID={classroom.id} handouts={detail.handouts} canEdit={canEdit} />}
             {tab === 'practice' && <StudentPractice key={classroom.id} classID={classroom.id} archived={classroom.archived} />}
-            {tab === 'members' && (detail.members.length === 0 ? <Empty>暂无学生成员。</Empty> : (
-              <table>
-                <thead><tr><th>姓名</th><th>账号</th><th>角色</th><th>操作</th></tr></thead>
-                <tbody>
-                  {detail.members.map(member => (
-                    <tr key={member.id}>
-                      <td>{member.name}</td>
-                      <td>{member.username || '—'}</td>
-                      <td>{member.role === 'student' ? '学生' : member.role === 'teacher' ? '教师' : '管理员'}</td>
-                      <td>{(isOwner || member.id === user.id) && !classroom.archived && <button type="button" className="danger" onClick={() => void removeMember(member)} disabled={busy}>移除</button>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ))}
+            {tab === 'members' && <section className="member-panel">
+              <header className="member-head"><div><h2>班级名册</h2>
+                <p className="meta">任课教师：{classroom.teacher}</p></div>
+                {isOwner && !classroom.archived && <button type="button" className="danger" onClick={archive} disabled={busy}>归档班级</button>}
+              </header>
+              {isOwner && classroom.invite_code && <p className="invite-line">邀请码：<code>{classroom.invite_code}</code> <small>仅任课教师可见</small></p>}
+              {detail.members.length === 0 ? <Empty>暂无学生成员。</Empty> : (
+              <ul className="roster-grid" aria-label="班级成员">
+                {detail.members.map(member => (
+                  <li key={member.id}>
+                    <div className="roster-identity">
+                      <span className="roster-avatar" aria-hidden="true">{Array.from(member.name || member.username || '·')[0]}</span>
+                      <div className="entry-copy"><strong>{member.name}</strong>
+                        {member.username && <small>账号 · {member.username}</small>}
+                      </div>
+                    </div>
+                    <div className="roster-footer">
+                      <span className="roster-role">{member.role === 'student' ? '学生' : member.role === 'teacher' ? '教师' : '管理员'}</span>
+                      {(isOwner || member.id === user.id) && !classroom.archived &&
+                        <button type="button" className="roster-remove" onClick={() => void removeMember(member)} disabled={busy}>移除</button>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}</section>}
+              </div>
+            </div>
           </>
         )}
       </section>

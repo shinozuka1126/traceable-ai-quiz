@@ -130,7 +130,7 @@ export function StudentPractice({ classID, archived }: { classID: string; archiv
   return (
     <section className="practice" aria-label="做题">
       <header className="practice-head">
-        <h2>做题</h2>
+        <h2>已发布试卷</h2>
         <button type="button" onClick={() => void loadList()}>刷新</button>
       </header>
       {papers.length === 0 ? <Empty>老师还没有发布可作答的试卷。</Empty> : (

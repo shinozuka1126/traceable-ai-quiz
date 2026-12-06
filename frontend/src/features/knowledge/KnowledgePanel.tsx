@@ -86,25 +86,7 @@ export function KnowledgePanel({ classID, canEdit }: { classID: string; canEdit:
 
   return (
     <div className="knowledge">
-      <h3>索引状态</h3>
-      {docsError && <Failure message={docsError.message} requestID={docsError.requestID} onRetry={() => void loadDocuments()} />}
-      {documents === null && !docsError ? <Loading label="正在加载索引状态…" /> : documents && documents.length === 0 ? <Empty>本班尚无讲义，上传后可建立索引。</Empty> : documents && (
-        <table>
-          <thead><tr><th>讲义</th><th>状态</th><th>切片策略</th><th>说明</th><th>操作</th></tr></thead>
-          <tbody>
-            {documents.map(document => (
-              <tr key={document.handout_id}>
-                <td>{document.title}</td>
-                <td><span className={`badge ${document.status}`}>{statusLabel(document.status)}</span></td>
-                <td>{document.strategy || document.requested_strategy || '—'}</td>
-                <td>{document.chunk_note || document.error_code || '—'}</td>
-                <td>{canEdit && <button type="button" onClick={() => void index(document)} disabled={indexing === document.handout_id}>{indexing === document.handout_id ? '排队中…' : '建立索引'}</button>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
+      <section className="knowledge-search">
       <h3>检索与问答</h3>
       <form className="search-form" onSubmit={search}>
         <label>问题或关键词
@@ -154,6 +136,31 @@ export function KnowledgePanel({ classID, canEdit }: { classID: string; canEdit:
           <a href={source.download_url}>下载原讲义</a>
         </section>
       )}
+      </section>
+      <section className="knowledge-index">
+      <h3>索引状态</h3>
+      {docsError && <Failure message={docsError.message} requestID={docsError.requestID} onRetry={() => void loadDocuments()} />}
+      {documents === null && !docsError ? <Loading label="正在加载索引状态…" /> : documents && documents.length === 0 ? <Empty>本班尚无讲义，上传后可建立索引。</Empty> : documents && (
+        <ul className="index-ledger" aria-label="讲义索引">
+          {documents.map(doc => (
+            <li key={doc.handout_id}>
+              <div className="index-entry">
+                <span className="index-sheet" aria-hidden="true" />
+                <div className="entry-copy">
+                  <strong>{doc.title}</strong>
+                  {(doc.strategy || doc.requested_strategy) && <small>切片策略 · {doc.strategy || doc.requested_strategy}</small>}
+                  {doc.chunk_note && <p>{doc.chunk_note}</p>}
+                  {doc.error_code && <p className="index-error">{doc.error_code}</p>}
+                </div>
+              </div>
+              <span className={`ledger-status ${doc.status}`}>{statusLabel(doc.status)}</span>
+              {canEdit && <button type="button" className="ledger-action" onClick={() => void index(doc)}
+                disabled={indexing === doc.handout_id}>{indexing === doc.handout_id ? '排队中…' : '建立索引'}</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      </section>
     </div>
   )
 }
