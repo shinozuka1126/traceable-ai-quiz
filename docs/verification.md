@@ -2878,3 +2878,53 @@ node scripts/practice-acceptance.mjs        # 退出码 0
 - 未在真实浏览器里跑同一隔离班级：前端验收用另一批账号（`tmp/ui-practice-tour.mjs`）完成，两者环境不同但同一套接口。
 - 未验证极端并发（只验证了顺序重试）；并发写入依赖唯一键兜底，未做压测。
 - 归档班级交卷禁用只在代码与单元层面覆盖（`access.Archived` 分支），未在隔离环境实测归档后交卷的 403。
+
+## 2026-12-06 站内阅读讲义（add-in-app-handout-reader）
+
+按规约实现 PDF/TXT/MD 的站内阅读：列表标题即入口，阅读视图占用班级内容区，Office 保持下载。
+
+### 1. 实现
+
+| 位置 | 内容 |
+| --- | --- |
+| 契约 | `GET /api/handouts/{id}/file` 补 `preview=1` 语义、`Range` 请求头、`Content-Disposition`/`Accept-Ranges`、206 与 503 响应；嵌入副本同步 |
+| `HandoutReader` | PDF 用 `?preview=1` 内嵌并保留下载；文本 `fetch` + UTF-8 解码，`pre-wrap` 展示；加载/空/错误（403/404/503）状态；切换时 abort 旧读取 |
+| `HandoutsPanel` | 可读标题为键盘按钮；Office 仅文本 +「下载原文件」；教师上传默认收起；显式返回与浏览器后退恢复滚动与焦点 |
+| 样式 | 阅读区响应式，375/768/1440 无横向溢出 |
+
+### 2. 验收
+
+`node tmp/reader-acceptance.mjs`：**19/19 PASS**，退出码 0。覆盖：
+
+```text
+PASS preview=1 返回 PDF inline（application/pdf + inline）
+PASS 上传表单默认收起 / 展开 / 收起
+PASS TXT 进入阅读、正文非空、提供下载
+PASS 显式返回后焦点回到原行
+PASS 浏览器后退返回列表
+PASS PDF 使用内嵌 iframe
+PASS 375 视口无横向溢出（overflow=0）
+PASS 学生看不到上传与删除，但可阅读
+```
+
+`node tmp/reader-edge.mjs`：**10/10 PASS**，覆盖：
+
+```text
+PASS 脚本标签与图片语法按文字显示
+PASS 脚本未执行（window.__pwned 未设置、0 页面异常）
+PASS 未向图片地址发请求（拦截到 0 次）
+PASS 768 视口无横向溢出
+PASS 空正文显示空态
+PASS 删除后阅读显示不可用且可返回（404）
+PASS 退班后阅读显示无权限（403）
+```
+
+### 3. 未执行
+
+- **MySQL 不可达时的 503 与重试**未实测：需要停依赖并恢复，影响面大，本轮未做。
+- **两页 PDF 的第二页实际翻页**未由浏览器断言：headless 环境的 PDF 内嵌控件不可靠，只验证了 `preview=1` 的响应头与 iframe 存在；真实浏览器打开原版式留待人工。
+
+### 4. 其他
+
+- 契约与规约：`spec:validate` 13/13；`npm run check` 见本轮门禁日志。
+- 测试产生的临时讲义（危险语法样本、空白样本、测试 PDF）在脚本结束时清理。

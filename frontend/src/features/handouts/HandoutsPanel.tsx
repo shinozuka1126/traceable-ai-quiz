@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, ApiError, type Handout } from '../../api/client'
 import { Empty, Failure, Loading } from '../../components/States'
+import { HandoutReader, readerKind } from './HandoutReader'
 
+// 讲义列表：可读格式的标题是入口，Office 只提供下载；教师上传默认收起。
 export function HandoutsPanel({ classID, handouts, canEdit, onChanged }: {
   classID: string
   handouts: Handout[] | null
@@ -12,6 +14,11 @@ export function HandoutsPanel({ classID, handouts, canEdit, onChanged }: {
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<{ message: string; requestID: string } | null>(null)
+  const [showUpload, setShowUpload] = useState(false)
+  const [reading, setReading] = useState<Handout | null>(null)
+  const scrollRef = useRef(0)
+  const triggerRef = useRef<string>('')
+  const pendingRestore = useRef(false)
 
   const upload = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -38,9 +45,58 @@ export function HandoutsPanel({ classID, handouts, canEdit, onChanged }: {
     finally { setBusy(false) }
   }
 
+  const open = (handout: Handout) => {
+    scrollRef.current = window.scrollY
+    triggerRef.current = `handout-title-${handout.id}`
+    window.history.pushState({ handoutReader: handout.id }, '')
+    setReading(handout)
+  }
+
+  const close = () => {
+    pendingRestore.current = true
+    setReading(null)
+    window.history.back()
+  }
+
+  // 浏览器后退：只负责关闭，焦点恢复统一放到列表重新渲染之后。
+  useEffect(() => {
+    const onPop = () => {
+      pendingRestore.current = true
+      setReading(null)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  // 列表重新渲染后再恢复滚动与焦点，避免在旧 DOM 上聚焦。
+  useEffect(() => {
+    if (reading !== null || !pendingRestore.current) return
+    pendingRestore.current = false
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: scrollRef.current })
+      const target = document.getElementById(triggerRef.current)
+        ?? document.getElementById('handouts-heading')
+      target?.focus({ preventScroll: true })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [reading])
+
+  if (reading) {
+    // 原讲义可能已被删除：仍交给阅读视图处理 404 并返回。
+    return <HandoutReader handout={reading} onBack={close} />
+  }
+
   return (
     <div>
-      {canEdit && (
+      <div className="handouts-head">
+        <h2 id="handouts-heading" tabIndex={-1}>讲义</h2>
+        {canEdit && (
+          <button type="button" onClick={() => setShowUpload(value => !value)} disabled={busy}>
+            {showUpload ? '收起上传' : '上传讲义'}
+          </button>
+        )}
+      </div>
+      {canEdit && showUpload && (
         <form className="inline-form" onSubmit={upload}>
           <label>讲义文件
             <input id="handout-file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md" onChange={event => setFile(event.target.files?.[0] ?? null)} />
@@ -56,17 +112,33 @@ export function HandoutsPanel({ classID, handouts, canEdit, onChanged }: {
         <table>
           <thead><tr><th>标题</th><th>文件</th><th>大小</th><th>操作</th></tr></thead>
           <tbody>
-            {handouts.map(handout => (
-              <tr key={handout.id}>
-                <td>{handout.title}</td>
-                <td>{handout.filename}</td>
-                <td>{(handout.size / 1024).toFixed(1)} KiB</td>
-                <td className="actions">
-                  <a href={`/api/handouts/${encodeURIComponent(handout.id)}/file`}>下载</a>
-                  {canEdit && <button type="button" className="danger" onClick={() => remove(handout)} disabled={busy}>删除</button>}
-                </td>
-              </tr>
-            ))}
+            {handouts.map(handout => {
+              const readable = readerKind(handout) !== null
+              return (
+                <tr key={handout.id}>
+                  <td>
+                    {readable ? (
+                      <button
+                        type="button"
+                        id={`handout-title-${handout.id}`}
+                        className="link handout-open"
+                        onClick={() => open(handout)}
+                      >
+                        {handout.title}
+                      </button>
+                    ) : (
+                      <span>{handout.title}</span>
+                    )}
+                  </td>
+                  <td>{handout.filename}</td>
+                  <td>{(handout.size / 1024).toFixed(1)} KiB</td>
+                  <td className="actions">
+                    <a href={`/api/handouts/${encodeURIComponent(handout.id)}/file`}>下载原文件</a>
+                    {canEdit && <button type="button" className="danger" onClick={() => remove(handout)} disabled={busy}>删除</button>}
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       )}

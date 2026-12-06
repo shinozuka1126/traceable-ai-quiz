@@ -295,3 +295,22 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { border-color
 .practice-options label { flex-direction: row; align-items: center; }
 .practice-options input[type="radio"] { width: auto; min-height: 0; height: 18px; margin: 0; }
 .practice-list button { flex-direction: row; }
+
+/* 讲义阅读 */
+.handouts-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.handouts-head h2 { margin: 0; outline: none; }
+.handout-open { font: inherit; color: var(--red); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; }
+.handout-open:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.reader { display: flex; flex-direction: column; gap: 12px; }
+.reader-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.reader-title { flex: 1; min-width: 240px; }
+.reader-title h2 { margin: 0 0 4px; font-size: 20px; }
+.reader-title .meta { margin: 0; }
+.reader-body { border: 1px solid #eee; border-radius: 12px; background: #fff; padding: 16px; }
+.reader-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.8; }
+.reader-pdf { width: 100%; height: 70vh; border: 0; background: #f7f7f7; }
+.button-link { display: inline-flex; align-items: center; padding: 8px 14px; border: 1px solid #b03a3a; border-radius: 8px; color: #b03a3a; text-decoration: none; }
+@media (max-width: 640px) {
+  .reader-head { flex-direction: column; align-items: flex-start; }
+  .reader-pdf { height: 60vh; }
+}

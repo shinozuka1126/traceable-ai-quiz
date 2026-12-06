@@ -1081,7 +1081,7 @@
           "handouts"
         ],
         "summary": "下载或预览讲义",
-        "description": "每次请求都重新校验班级成员身份；PDF 支持 `?preview=1` 内联预览，TXT/MD 始终作为附件下载。",
+        "description": "下载讲义原文件；preview=1 时 PDF 以 inline 返回，其余格式仍为附件。支持 Range 断点读取。",
         "security": [
           {
             "cookieAuth": []
@@ -1108,12 +1108,54 @@
               "enum": [
                 1
               ]
-            }
+            },
+            "description": "仅对 application/pdf 生效：返回 inline 供站内阅读；不改变授权与文件内容"
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "bytes=0-1023"
+            },
+            "description": "标准 HTTP 分块读取"
           }
         ],
         "responses": {
           "200": {
-            "description": "文件内容",
+            "description": "完整文件内容（授权后返回；PDF 在 preview=1 时为 inline）",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "附件或 inline，文件名经过编码"
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "上传时记录的 MIME"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "固定为 bytes"
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Range 命中时的部分内容",
             "content": {
               "application/octet-stream": {
                 "schema": {
@@ -1131,6 +1173,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
           }
         }
       }
