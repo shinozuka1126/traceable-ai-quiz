@@ -1,0 +1,31 @@
+{
+  "baseline_id": "baseline-v1",
+  "dataset_id": "quiz-qa",
+  "version": 1,
+  "created_at": "2026-12-04",
+  "mode": "replay",
+  "sampling": {
+    "method": "census",
+    "note": "开发集 33 例全量；保留集 12 例只在最终评估使用，不参与调优。"
+  },
+  "annotation": {
+    "required": 30,
+    "completed": 0,
+    "fields": ["answer_correct", "source_correct", "unambiguous", "difficulty_match", "duplicate_group", "topic_labels"],
+    "note": "两人独立标注后裁定；未裁定的样本不计入指标。"
+  },
+  "metrics": null,
+  "thresholds": {
+    "answerable_precision": 0.9,
+    "refusal_recall": 1.0,
+    "structure_pass_rate": 0.95,
+    "duplicate_recall": 0.9
+  },
+  "status": "pending-first-run",
+  "pending": [
+    "真实课程网关上的首次基线（当前只有本地桩回放）",
+    "45 例问答与 9 例出题样本的人工标注",
+    "快速集 16 例的真实模型响应"
+  ],
+  "note": "本基线只固定了阈值、抽样政策与标注要求，尚无真实模型数字。门禁在基线缺失、标注不足或报告为回放时返回 blocked（退出码 2），不得写成 passed。"
+}

@@ -1,0 +1,15 @@
+{
+  "fixture": "passed",
+  "note": "全部指标达标且标注足额，门禁应为 passed（退出码 0）。",
+  "baseline": {
+    "baseline_id": "fixture-baseline",
+    "annotation": { "required": 30 },
+    "thresholds": { "answerable_precision": 0.9, "refusal_recall": 1 }
+  },
+  "annotations": { "completed": 30 },
+  "report": {
+    "mode": "real",
+    "metrics": { "answerable_precision": 0.95, "refusal_recall": 1 }
+  },
+  "expected": { "status": "passed", "exit": 0 }
+}

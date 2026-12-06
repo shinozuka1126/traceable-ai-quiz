@@ -139,14 +139,19 @@ func (a *App) processKnowledgeJob(ctx context.Context, j workerJob) {
 		return
 	}
 	vectors := make([][]float32, 0, len(chunks))
-	for start := 0; start < len(chunks); start += 16 {
+	batchSize := a.embedBatchSize
+	if batchSize <= 0 {
+		// 直接构造的 App（如测试）没有经过 New，按安全默认值处理。
+		batchSize = 10
+	}
+	for start := 0; start < len(chunks); start += batchSize {
 		tag, leaseErr := a.db.ExecContext(ctx, `UPDATE knowledge_jobs SET lease_until=NOW(6)+INTERVAL 10 MINUTE,updated_at=NOW(6) WHERE id=? AND lease_token=? AND status='running'`, j.ID, j.Token)
 		affected, _ := tag.RowsAffected()
 		if leaseErr != nil || affected != 1 {
 			a.failKnowledgeJob(ctx, j, errors.New("worker lease expired"))
 			return
 		}
-		end := start + 16
+		end := start + batchSize
 		if end > len(chunks) {
 			end = len(chunks)
 		}

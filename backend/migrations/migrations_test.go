@@ -68,8 +68,8 @@ func apply(t *testing.T, db *sql.DB, ctx context.Context) []Result {
 func TestEmptyDatabaseRepeatAndConcurrentApply(t *testing.T) {
 	db, ctx := migrationDB(t)
 	results := apply(t, db, ctx)
-	if len(results) != 4 {
-		t.Fatalf("应执行 4 个迁移文件，实际 %d", len(results))
+	if len(results) != 6 {
+		t.Fatalf("应执行 6 个迁移文件，实际 %d", len(results))
 	}
 	for _, result := range results {
 		if result.Status != "applied" {
@@ -84,8 +84,8 @@ func TestEmptyDatabaseRepeatAndConcurrentApply(t *testing.T) {
 		}
 	}
 	var count int
-	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM schema_migrations`).Scan(&count); err != nil || count != 4 {
-		t.Fatalf("schema_migrations 应为 4 行，实际 %d (%v)", count, err)
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM schema_migrations`).Scan(&count); err != nil || count != 6 {
+		t.Fatalf("schema_migrations 应为 6 行，实际 %d (%v)", count, err)
 	}
 	// 并发执行：GET_LOCK 串行化，二者都成功。
 	resetSchema(t, db)

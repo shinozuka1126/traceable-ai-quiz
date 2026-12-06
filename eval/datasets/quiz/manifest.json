@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "dataset_id": "quiz-qa",
+  "version": 1,
+  "description": "合成讲义评测集：问答与出题样本，用于检索、拒答与生成质量评测，不含任何真实讲义或学生数据。",
+  "split_policy": {
+    "development": 0.7,
+    "holdout": 0.3,
+    "stratify_by": [
+      "task_kind"
+    ],
+    "group_key": "group"
+  },
+  "annotation_spec": "eval/spec/annotation.md",
+  "files": [
+    {
+      "path": "qa.jsonl",
+      "sha256": "b93359a01f8b37527b181bcc2c601601197a43ff451151a5be3e5cecc29919c5",
+      "cases": 45
+    },
+    {
+      "path": "generation.jsonl",
+      "sha256": "73790d709f023dede145161e74821186618f4f9ca3e43569c8824e9b74f2c50c",
+      "cases": 9
+    }
+  ]
+}

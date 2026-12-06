@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"traceable-ai-quiz/internal/quiz/httpapi"
 )
 
 // 契约结构：只解析一致性检查用得到的字段。
@@ -54,7 +56,18 @@ func loadContract(t *testing.T) openAPIDoc {
 	return doc
 }
 
-// 任务 3.1：实现与契约的操作集合必须双向一致。
+// plannedOperations 是已写入契约、尚未实现的操作（任务 1.5 的契约先行）。
+// 某操作实现落地后必须从这里删除，并同步下面的 implemented 数量断言；
+// 清单与契约不一致、或清单里的操作已被实现，都会让测试失败。
+var plannedOperations = map[string]bool{
+	"GET /api/classes/{class_id}/quiz/sources":                       true,
+	"GET /api/classes/{class_id}/quiz/runs/{run_id}":                 true,
+	"POST /api/classes/{class_id}/quiz/runs/{run_id}/cancel":         true,
+	"POST /api/classes/{class_id}/quiz/papers/{paper_id}/regenerate": true,
+}
+
+// 任务 3.1：实现与契约的操作集合必须双向一致；契约可以先行声明尚未实现的操作，
+// 但必须显式登记在 plannedOperations 中，实现后从清单移除。
 func TestOpenAPIMatchesRoutes(t *testing.T) {
 	app := &App{}
 	doc := loadContract(t)
@@ -69,28 +82,48 @@ func TestOpenAPIMatchesRoutes(t *testing.T) {
 	for _, key := range []string{"GET /health", "GET /api/health", "GET /api/healthz", "GET /api/readyz", "GET /api/openapi.json"} {
 		implemented[key] = true
 	}
+	// 组卷处理器独立装配，它的已实现操作同样必须出现在契约里。
+	for _, key := range httpapi.Routes() {
+		implemented[key] = true
+	}
 	documented := map[string]bool{}
 	for path, operations := range doc.Paths {
 		for method := range operations {
 			documented[strings.ToUpper(method)+" "+path] = true
 		}
 	}
-	missing, extra := []string{}, []string{}
+	missing, extra, stale := []string{}, []string{}, []string{}
 	for key := range implemented {
 		if !documented[key] {
 			missing = append(missing, key)
 		}
 	}
 	for key := range documented {
-		if !implemented[key] {
-			extra = append(extra, key)
+		if implemented[key] {
+			continue
+		}
+		if plannedOperations[key] {
+			continue
+		}
+		extra = append(extra, key)
+	}
+	for key := range plannedOperations {
+		if implemented[key] {
+			stale = append(stale, key)
+			continue
+		}
+		if !documented[key] {
+			stale = append(stale, key)
 		}
 	}
-	if len(missing) > 0 || len(extra) > 0 {
-		t.Fatalf("契约与路由不一致\n  实现有而文档缺: %v\n  文档有而实现无: %v", missing, extra)
+	if len(missing) > 0 || len(extra) > 0 || len(stale) > 0 {
+		t.Fatalf("契约与路由不一致\n  实现有而文档缺: %v\n  文档有而实现无且未登记: %v\n  已实现或已废弃但仍留在清单: %v", missing, extra, stale)
 	}
-	if len(implemented) != 42 {
+	if len(implemented) != 69 {
 		t.Fatalf("操作数量变化时应同步更新本断言：实际 %d 个", len(implemented))
+	}
+	if len(plannedOperations) != 4 {
+		t.Fatalf("计划操作数量变化时应同步更新本断言：实际 %d 个", len(plannedOperations))
 	}
 }
 

@@ -1,0 +1,15 @@
+{
+  "fixture": "blocked",
+  "note": "报告是回放且标注不足，门禁应为 blocked（退出码 2）。",
+  "baseline": {
+    "baseline_id": "fixture-baseline",
+    "annotation": { "required": 30 },
+    "thresholds": { "answerable_precision": 0.9, "refusal_recall": 1 }
+  },
+  "annotations": { "completed": 4 },
+  "report": {
+    "mode": "replay",
+    "metrics": { "answerable_precision": 0.99, "refusal_recall": 1 }
+  },
+  "expected": { "status": "blocked", "exit": 2 }
+}

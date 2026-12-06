@@ -13,9 +13,20 @@ import (
 	"syscall"
 	"time"
 
+	"strings"
+
 	"traceable-ai-quiz/internal/platform/config"
 	"traceable-ai-quiz/internal/platform/legacyapp"
 	"traceable-ai-quiz/internal/platform/logging"
+	"traceable-ai-quiz/internal/quiz/attempts"
+	"traceable-ai-quiz/internal/quiz/gateway"
+	"traceable-ai-quiz/internal/quiz/generate"
+	"traceable-ai-quiz/internal/quiz/jobs"
+	"traceable-ai-quiz/internal/quiz/plan"
+	"traceable-ai-quiz/internal/quiz/prompt"
+	"traceable-ai-quiz/internal/quiz/runner"
+	"traceable-ai-quiz/internal/quiz/sources"
+	quizworker "traceable-ai-quiz/internal/quiz/worker"
 	"traceable-ai-quiz/migrations"
 )
 
@@ -83,6 +94,8 @@ func run() int {
 	log.Info("worker_started")
 	done := make(chan error, 1)
 	go func() { done <- app.RunWorker(ctx) }()
+	stopQuiz := startQuizWorker(ctx, db, log)
+	defer stopQuiz()
 	select {
 	case err = <-done:
 		if err != nil && !errors.Is(err, context.Canceled) {
@@ -104,4 +117,67 @@ func run() int {
 	}
 	log.Info("worker_stopped")
 	return 0
+}
+
+// startQuizWorker 轮询 quiz_jobs 并驱动组卷流水线。缺少网关配置时只记录告警，
+// 不影响知识库任务；返回的函数在停机时等待循环退出。
+func startQuizWorker(ctx context.Context, db *sql.DB, log *slog.Logger) func() {
+	chatURL := strings.TrimRight(os.Getenv("CHAT_BASE_URL"), "/")
+	if chatURL == "" {
+		chatURL = strings.TrimRight(os.Getenv("GATEWAY_BASE_URL"), "/")
+	}
+	if chatURL == "" {
+		log.Warn("quiz_worker_disabled", "message", "未配置 CHAT_BASE_URL/GATEWAY_BASE_URL")
+		return func() {}
+	}
+	apiKey := os.Getenv("CHAT_API_KEY")
+	if apiKey == "" {
+		apiKey = os.Getenv("GATEWAY_API_KEY")
+	}
+	timeout := 60 * time.Second
+	if raw := os.Getenv("GATEWAY_TIMEOUT"); raw != "" {
+		if parsed, err := time.ParseDuration(raw); err == nil && parsed > 0 {
+			timeout = parsed
+		}
+	}
+	client, err := gateway.New(gateway.Config{
+		BaseURL: chatURL, APIKey: apiKey, Model: os.Getenv("CHAT_MODEL"), Timeout: timeout,
+	})
+	if err != nil {
+		log.Warn("quiz_worker_disabled", "message", err.Error())
+		return func() {}
+	}
+
+	worker := &quizworker.Worker{
+		Jobs: jobs.NewStore(db), Attempts: attempts.NewStore(db), Runs: plan.NewStore(db),
+		Catalog: sources.NewStore(db), Prompts: prompt.NewStore(db),
+		Gen: &generate.Generator{Gateway: client}, Outcomes: runner.NewStore(db), DB: db,
+	}
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		log.Info("quiz_worker_started")
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			default:
+			}
+			result, err := worker.Once(ctx)
+			if err != nil {
+				log.Error("quiz_worker_failed", "error_code", "JOB_FAILED", "message", err.Error())
+				time.Sleep(2 * time.Second)
+				continue
+			}
+			if !result.Processed {
+				time.Sleep(time.Second)
+			}
+		}
+	}()
+	return func() {
+		select {
+		case <-stopped:
+		case <-time.After(10 * time.Second):
+		}
+	}
 }

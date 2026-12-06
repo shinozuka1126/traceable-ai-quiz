@@ -2,14 +2,11 @@ package legacyapp
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"regexp"
 	"strings"
-	"time"
 	"unicode/utf8"
 )
 
@@ -29,6 +26,8 @@ type answerInput struct {
 	Query   string        `json:"query"`
 	App     string        `json:"app"`
 	History []chatMessage `json:"history"`
+	// Mode 选择问答场景：空值或 guided 走解题引导，direct 直接作答。
+	Mode string `json:"mode"`
 }
 
 // normalizeHistory 丢弃客户端构造的 system 消息与其他角色，并限制轮次与长度。
@@ -122,75 +121,23 @@ func (a *App) askKnowledge(w http.ResponseWriter, r *http.Request, u *User) erro
 	if _, ok := findApp(input.App); !ok {
 		return fail(400, "未知应用：当前仅支持 qa（知识库问答）")
 	}
-	if utf8.RuneCountInString(input.Query) < 1 || utf8.RuneCountInString(input.Query) > 1000 {
-		return fail(400, "提问须为 1–1000 字")
+	mode, ok := normalizeAnswerMode(input.Mode)
+	if !ok {
+		return fail(400, "mode 只能是 guided 或 direct")
 	}
-	if !a.gateway.configured() || !a.gateway.chatConfigured() {
-		return fail(503, "课程网关未配置，问答暂不可用")
-	}
-	evidence, err := a.retrieveAnswerContext(r.Context(), classID, u, input.Query)
+	// 业务逻辑与评测执行共用 AnswerKnowledge，处理器只负责翻译成 HTTP 响应。
+	outcome, err := a.AnswerKnowledge(r.Context(), classID, u, input.Query, mode)
 	if err != nil {
 		return err
 	}
-	if evidence.NoReady {
-		writeJSON(w, 200, map[string]any{
-			"status": "no_ready_documents", "mode": modeHybrid, "answer": "尚无可检索的讲义", "citations": []any{},
-			"ready_documents": 0, "total_documents": evidence.Total,
-		})
-		return nil
+	payload := map[string]any{
+		"status": outcome.Status, "mode": modeHybrid, "answer": outcome.Answer,
+		"citations": outcome.Citations, "ready_documents": outcome.Ready, "total_documents": outcome.Total,
 	}
-	ordered := evidence.Rows
-	if len(ordered) == 0 {
-		// 没有依据：直接给出固定文案，绝不访问对话网关。
-		writeJSON(w, 200, map[string]any{
-			"status": "no_matches", "mode": modeHybrid, "answer": noAnswerText, "citations": []any{},
-			"ready_documents": evidence.Ready, "total_documents": evidence.Total, "partial": evidence.Ready < evidence.Total,
-		})
-		return nil
+	if outcome.Status != "no_ready_documents" {
+		payload["partial"] = outcome.Partial
 	}
-	// 第二段：命中之后才把材料标题、切片序号与正文交给对话模块。
-	promptBody, _, err := a.effectivePrompt(r.Context(), classID)
-	if err != nil {
-		return err
-	}
-	skills, err := a.effectiveSkills(r.Context(), classID)
-	if err != nil {
-		return err
-	}
-	// 提示词模板支持变量（{{question}} 等），第三个应用（出题练习）再追加任务段。
-	promptBody = renderTemplate(promptBody, a.promptVariables(classID, input.Query, skills))
-	taskPrompt, err := a.buildTaskPrompt(input.App, classID, input.Query, skills)
-	if err != nil {
-		return err
-	}
-	systemPrompt := buildSystemPrompt(promptBody, skills)
-	if taskPrompt != "" {
-		systemPrompt += "\n\n" + taskPrompt
-	}
-	messages := buildAnswerMessages(systemPrompt, input.Query, ordered, normalizeHistory(input.History))
-	promptLength := 0
-	for _, message := range messages {
-		promptLength += len([]rune(message.Content))
-	}
-	started := time.Now()
-	answer, err := a.gateway.chat(r.Context(), messages)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return fail(503, "问答暂不可用，请稍后重试")
-		}
-		return fail(503, "课程网关暂不可用，请稍后重试")
-	}
-	// 记录上下文规模与耗时，便于验收记录模型版本、提示长度与问答耗时。
-	log.Printf("knowledge ask: 材料 %d 条，历史 %d 条，提示 %d 字，耗时 %d ms，模型 %s",
-		len(ordered), len(messages)-1, promptLength, time.Since(started).Milliseconds(), a.gateway.chatModel)
-	cleaned, used := sanitizeAnswer(answer, len(ordered))
-	if len(used) == 0 {
-		log.Printf("knowledge ask: 回答未引用任何命中切片（本次命中 %d 条）", len(ordered))
-	}
-	writeJSON(w, 200, map[string]any{
-		"status": "ok", "mode": modeHybrid, "answer": cleaned, "citations": citationPayload(ordered),
-		"ready_documents": evidence.Ready, "total_documents": evidence.Total, "partial": evidence.Ready < evidence.Total,
-	})
+	writeJSON(w, http.StatusOK, payload)
 	return nil
 }
 
@@ -200,6 +147,8 @@ type answerEvidence struct {
 	Total   int
 	Ready   int
 	NoReady bool
+	// MaxScore 是本次检索的最高向量相似度；低于拒答阈值说明材料里没有相关内容。
+	MaxScore float64
 }
 
 // retrieveAnswerContext 执行「覆盖统计 → 本班混合检索（前 4 条）→ 回表复核权限与已发布代次」。
@@ -222,7 +171,8 @@ func (a *App) retrieveAnswerContext(ctx context.Context, classID string, u *User
 	if err != nil {
 		return out, fail(503, "检索模型配置不可用")
 	}
-	hits, _, err := a.searchCandidates(ctx, modeHybrid, classID, activeProfileID, query, nil, answerTopK, threshold)
+	hits, maxScore, _, err := a.searchCandidates(ctx, modeHybrid, classID, activeProfileID, query, nil, answerTopK, threshold)
+	out.MaxScore = maxScore
 	if err != nil {
 		log.Printf("knowledge answer retrieve: %v", err)
 		return out, fail(503, "检索暂不可用，请稍后重试")

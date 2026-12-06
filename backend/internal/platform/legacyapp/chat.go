@@ -26,6 +26,8 @@ const (
 
 type chatInput struct {
 	Content string `json:"content"`
+	// Mode 选择问答场景：空值或 guided 走解题引导，direct 直接作答。
+	Mode string `json:"mode"`
 }
 
 type sessionInput struct {
@@ -316,6 +318,10 @@ func (a *App) sendChatMessage(w http.ResponseWriter, r *http.Request, u *User) e
 	if utf8.RuneCountInString(content) < 1 || utf8.RuneCountInString(content) > maxChatMessageRunes {
 		return fail(400, "消息须为 1–1000 字")
 	}
+	mode, modeOK := normalizeAnswerMode(input.Mode)
+	if !modeOK {
+		return fail(400, "mode 只能是 guided 或 direct")
+	}
 	if !a.gateway.configured() || !a.gateway.chatConfigured() {
 		return fail(503, "课程网关未配置，问答暂不可用")
 	}
@@ -343,6 +349,10 @@ func (a *App) sendChatMessage(w http.ResponseWriter, r *http.Request, u *User) e
 	skills, err := a.effectiveSkills(r.Context(), c.ID)
 	if err != nil {
 		return err
+	}
+	// 直答场景：去掉「解题引导」技能，并在系统提示末尾明确允许直接作答。
+	if mode == AnswerModeDirect {
+		skills = withoutGuidanceSkill(skills)
 	}
 
 	flusher, ok := w.(http.Flusher)
@@ -378,7 +388,11 @@ func (a *App) sendChatMessage(w http.ResponseWriter, r *http.Request, u *User) e
 
 	// 提示词模板支持变量，会话与单次问答使用同一套渲染规则。
 	promptBody = renderTemplate(promptBody, a.promptVariables(c.ID, content, skills))
-	messages := buildAnswerMessages(buildSystemPrompt(promptBody, skills), content, evidence.Rows, normalizeHistory(history))
+	systemPrompt := buildSystemPrompt(promptBody, skills)
+	if mode == AnswerModeDirect {
+		systemPrompt += "\n\n" + directAnswerDirective
+	}
+	messages := buildAnswerMessages(systemPrompt, content, evidence.Rows, normalizeHistory(history))
 	promptChars := 0
 	for _, message := range messages {
 		promptChars += len([]rune(message.Content))

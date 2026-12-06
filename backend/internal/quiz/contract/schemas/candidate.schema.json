@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://traceable-ai-quiz.local/schemas/candidate.schema.json",
+  "title": "Candidate",
+  "description": "逐题模型输出的结构化候选。本 Schema 只固定形状与边界：典型字段长度、题型分支、选项数组长度、知识点与证据数量。答案是否被来源支持、选项规范化后是否重复、填空标记是否唯一、难度是否等于题位计划属于语义与规则检查，由质量线另行判定，不在本 Schema 表达。",
+  "oneOf": [
+    { "$ref": "#/$defs/singleChoice" },
+    { "$ref": "#/$defs/trueFalse" },
+    { "$ref": "#/$defs/fillBlank" }
+  ],
+  "$defs": {
+    "difficulty": {
+      "type": "string",
+      "enum": ["easy", "medium", "hard"]
+    },
+    "knowledgePoints": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 50
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chunk_id", "quote_start", "quote_end", "quote"],
+      "properties": {
+        "chunk_id": { "type": "string", "minLength": 1 },
+        "quote_start": { "type": "integer", "minimum": 0 },
+        "quote_end": { "type": "integer", "minimum": 0 },
+        "quote": { "type": "string", "minLength": 1 }
+      }
+    },
+    "evidences": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": { "$ref": "#/$defs/evidence" }
+    },
+    "explanation": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "singleChoice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "stem", "options", "answer", "explanation", "difficulty", "knowledge_points", "evidence"],
+      "properties": {
+        "type": { "const": "single_choice" },
+        "stem": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "options": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "text"],
+            "properties": {
+              "id": { "type": "string", "enum": ["A", "B", "C", "D"] },
+              "text": { "type": "string", "minLength": 1, "maxLength": 300 }
+            }
+          }
+        },
+        "answer": { "type": "string", "enum": ["A", "B", "C", "D"] },
+        "explanation": { "$ref": "#/$defs/explanation" },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "knowledge_points": { "$ref": "#/$defs/knowledgePoints" },
+        "evidence": { "$ref": "#/$defs/evidences" }
+      }
+    },
+    "trueFalse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "stem", "options", "answer", "explanation", "difficulty", "knowledge_points", "evidence"],
+      "properties": {
+        "type": { "const": "true_false" },
+        "stem": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "options": { "type": "array", "maxItems": 0 },
+        "answer": { "type": "boolean" },
+        "explanation": { "$ref": "#/$defs/explanation" },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "knowledge_points": { "$ref": "#/$defs/knowledgePoints" },
+        "evidence": { "$ref": "#/$defs/evidences" }
+      }
+    },
+    "fillBlank": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "stem", "options", "answer", "explanation", "difficulty", "knowledge_points", "evidence"],
+      "properties": {
+        "type": { "const": "fill_blank" },
+        "stem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\{\\{blank\\}\\}",
+          "description": "至少出现一个 {{blank}} 标记；是否恰好出现一次由规则检查判定。"
+        },
+        "options": { "type": "array", "maxItems": 0 },
+        "answer": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "explanation": { "$ref": "#/$defs/explanation" },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "knowledge_points": { "$ref": "#/$defs/knowledgePoints" },
+        "evidence": { "$ref": "#/$defs/evidences" }
+      }
+    }
+  }
+}

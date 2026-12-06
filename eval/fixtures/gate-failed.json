@@ -1,0 +1,15 @@
+{
+  "fixture": "failed",
+  "note": "指标低于阈值，门禁应为 failed（退出码 1）。",
+  "baseline": {
+    "baseline_id": "fixture-baseline",
+    "annotation": { "required": 30 },
+    "thresholds": { "answerable_precision": 0.9, "refusal_recall": 1 }
+  },
+  "annotations": { "completed": 30 },
+  "report": {
+    "mode": "real",
+    "metrics": { "answerable_precision": 0.55, "refusal_recall": 1 }
+  },
+  "expected": { "status": "failed", "exit": 1 }
+}

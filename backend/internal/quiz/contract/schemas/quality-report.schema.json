@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://traceable-ai-quiz.local/schemas/quality-report.schema.json",
+  "title": "QualityReport",
+  "description": "质量线对单个候选或题目修订的判定结果。本 Schema 固定字段与取值范围；overall 与 checks 之间的一致性（例如存在 fail 时 overall 不得为 pass）、duplicate_of 必须落在当前任务或目标题卷内、judge_version 在关闭语义检查时的取值，均由质量线实现判定并在测试中断言，不在本 Schema 表达。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["overall", "checks", "rule_version", "revision"],
+  "properties": {
+    "overall": { "$ref": "#/$defs/verdict" },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/check" }
+    },
+    "duplicate_of": {
+      "type": ["string", "null"],
+      "description": "重复判定的目标 ID，只允许当前任务或目标题卷内的候选/题目；不跨班引用。"
+    },
+    "rule_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "judge_version": {
+      "type": ["string", "null"],
+      "maxLength": 64,
+      "description": "语义判定所用模型与提示词版本；关闭语义检查时为 null。"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "被判定题目修订；候选阶段使用题位计划的初始修订。"
+    },
+    "latency_ms": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "verdict": {
+      "type": "string",
+      "enum": ["pass", "fail", "inconclusive"]
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "status", "reason"],
+      "properties": {
+        "code": { "$ref": "#/$defs/checkCode" },
+        "status": { "$ref": "#/$defs/verdict" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "evidence_refs": {
+          "type": "array",
+          "maxItems": 10,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "checkCode": {
+      "type": "string",
+      "enum": [
+        "SCHEMA_INVALID",
+        "SOURCE_OUT_OF_SCOPE",
+        "SOURCE_INVALID",
+        "QUOTE_MISMATCH",
+        "ANSWER_NOT_IN_SOURCE",
+        "ANSWER_UNSUPPORTED",
+        "AMBIGUOUS",
+        "OPTIONS_INVALID",
+        "LOW_QUALITY",
+        "DIFFICULTY_MISMATCH",
+        "DUPLICATE",
+        "JUDGE_INCONCLUSIVE",
+        "GATEWAY_TIMEOUT",
+        "LEASE_LOST"
+      ]
+    }
+  }
+}

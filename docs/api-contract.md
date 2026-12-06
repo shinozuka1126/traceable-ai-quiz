@@ -1,10 +1,12 @@
 # API 与模块协议设计
 
-状态：任务 1.3 已实现并写入机器契约的是骨架运维入口、登录/会话、班级、讲义、知识库与站内问答；任务 1.4 增补 `/api/healthz`（进程存活）与 `/api/readyz`（2 秒内检查 MySQL、迁移版本与 Qdrant，故障 503），均不调用课程网关。`docs/openapi.json` 是唯一机器契约，`npm run api:check` 校验嵌入副本。下文以 `/api/classes/{class_id}/quiz` 为前缀的组卷、审核、评测接口仍是规划，不是可调用声明。
+状态：任务 1.3 已实现并写入机器契约的是骨架运维入口、登录/会话、班级、讲义、知识库与站内问答；任务 1.4 增补 `/api/healthz`（进程存活）与 `/api/readyz`（2 秒内检查 MySQL、迁移版本与 Qdrant，故障 503），均不调用课程网关。`docs/openapi.json` 是唯一机器契约，`npm run api:check` 校验嵌入副本。下文以 `/api/classes/{class_id}/quiz` 为前缀的组卷、审核、评测接口已按任务 1.5 写入 `docs/openapi.json`（20 条路径、23 个操作），但**尚未实现**：请求它们仍走未命中的 401 语义。`legacyapp` 的契约测试把这 23 个操作登记在 `plannedOperations` 中，实现落地后必须从清单移除，否则测试失败。
+
+跨模块数据协议已单独固化为 JSON Schema（2020-12）：[Candidate](schemas/candidate.schema.json) 与 [QualityReport](schemas/quality-report.schema.json)。`npm run api:check` 同时校验这两份副本与后端 `go:embed` 的一致性，`internal/quiz/contract` 的正反例测试固定形状与边界。Schema 只表达结构与取值，语义规则（答案是否有来源支持、选项规范化重复、填空标记唯一性、overall 与 checks 的一致性）仍由质量线判定。
 
 ## 通用约定
 
-下表路径相对于 `/api/classes/{class_id}/quiz`。全部要求当前班级教师；不存在或越班资源 404，未登录 401，本班学生 403。写 Cookie 请求要求本站 Origin；已有 Bearer 会话供脚本使用。归档班级只读，禁止新任务、编辑、审核、发布、导出。
+下表路径相对于 `/api/classes/{class_id}/quiz`。全部要求当前班级教师；不存在或越班资源 404，未登录 401，本班学生 403。写 Cookie 请求要求本站 Origin；已有 Bearer 会话供脚本使用。归档班级只读，禁止新任务、编辑、审核、发布、导出——写操作返回 403 FORBIDDEN（错误码枚举中没有单独的“已归档”码，且每个操作都已声明 403），读操作不受影响。
 
 新接口普通 JSON 响应直接返回对象；列表 `{items,next_cursor}`，limit 默认 20、1-100，cursor 为不透明的 created_at+id 游标。UTC RFC3339 时间、UUID 字符串标识。统一错误 `{code,message,request_id,details?}`；details 仅安全字段错误。
 
@@ -46,7 +48,7 @@
 
 导入导出边界遵循 project-standards.md：评测集 JSONL 最多 5 MiB/500 行，整批校验后事务写入；错误提供 1 起始行号。单份题卷导出最多 30 题/5 MiB，报告下载同为 5 MiB，上限违反返回 422 EXPORT_LIMIT 而非截断成功。
 
-独立运维路径不使用班级前缀：GET /api/healthz（200/503 进程存活）、GET /api/readyz（200/503 依赖与迁移就绪），单次 2 秒预算，无需用户会话，仅返回最小状态和请求号，不暴露版本细节或凭证。不会发起付费网关推理请求。
+独立运维路径不使用班级前缀：GET /api/healthz（200/503 进程存活）、GET /api/readyz（200/503 依赖与迁移就绪），单次 2 秒预算，无需用户会话，仅返回最小状态和请求号，不暴露版本细节或凭证。配置基础平台后 readyz 始终检查 MySQL、迁移版本与 Qdrant，不因 `KNOWLEDGE_ENABLED=false` 跳过 Qdrant；Qdrant 未配置或不可达与其它依赖失败一样返回 503 `DEPENDENCY_UNAVAILABLE`。不会发起付费网关推理请求。
 
 ## GenerationRequest
 
@@ -78,13 +80,13 @@ title 1-100 码点；sources 为 1-30 条讲义范围记录，去重后涉及 1-
 }
 ```
 
-这是格式示例，不是已验证题目。实现使用 JSON Schema 2020-12、oneOf 和 additionalProperties=false；single_choice 四项各 1-300 码点，answer 为 A/B/C/D；true_false 的 options=[] 且 answer 为 boolean；fill_blank 的 options=[]，stem 仅一次 `{{blank}}`，answer 为 1-200 码点字符串。stem 1-1000，explanation 为 null 或 1-2000（是否必填取决于请求）；difficulty 必须等于题位计划；knowledge_points 1-5 个，每个 1-50 码点；evidence 1-3 条，区间不可越出允许范围。只检查核心题型，未知字段不透传。
+这是格式示例，不是已验证题目。实现使用 JSON Schema 2020-12、oneOf 和 additionalProperties=false，权威文件为 [schemas/candidate.schema.json](schemas/candidate.schema.json)；single_choice 四项各 1-300 码点，answer 为 A/B/C/D；true_false 的 options=[] 且 answer 为 boolean；fill_blank 的 options=[]，stem 至少含一个 `{{blank}}`（"恰好一个"由规则检查判定），answer 为 1-200 码点字符串。stem 1-1000，explanation 为 null 或 1-2000（是否必填取决于请求）；difficulty 必须等于题位计划；knowledge_points 1-5 个，每个 1-50 码点；evidence 1-3 条，区间不可越出允许范围。只检查核心题型，未知字段不透传。
 
 ## 生成线与质量线协议
 
 输入 `QualityInput={candidate,slot_plan,allowed_sources,existing_items,rule_version,judge_config,mode}`；allowed_sources 由服务端加载，mode 只能是 production 或 evaluation。质量线不能自行读取其他班级来源。
 
-输出 `QualityReport={overall,checks,duplicate_of,rule_version,judge_version,revision,latency_ms}`，overall=pass/fail/inconclusive；checks 为 `{code,status,reason,evidence_refs}` 数组，status=pass/fail/inconclusive。duplicate_of 是该任务/目标卷内候选或题目 ID，不允许跨班引用。quality 判断不直接修改 item/paper，由编排层在同一事务中写入 attempt、check、item 与进度。
+输出 `QualityReport={overall,checks,duplicate_of,rule_version,judge_version,revision,latency_ms}`，overall=pass/fail/inconclusive；checks 为 `{code,status,reason,evidence_refs}` 数组，status=pass/fail/inconclusive，code 取质量失败码枚举之一。权威 Schema 为 [schemas/quality-report.schema.json](schemas/quality-report.schema.json)。duplicate_of 是该任务/目标卷内候选或题目 ID，不允许跨班引用；关闭语义检查时 judge_version 为 null。overall 与 checks 的一致性、duplicate_of 的班级范围由质量线判定并在测试中断言，不由 Schema 表达。quality 判断不直接修改 item/paper，由编排层在同一事务中写入 attempt、check、item 与进度。
 
 ## 错误码
 

@@ -56,11 +56,7 @@ func (w *statusWriter) Flush() {
 // Unwrap 支持 http.ResponseController 访问底层连接。
 func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
-func New(service health.Service, log *slog.Logger, ready Readiness, business ...Business) http.Handler {
-	var platform Business
-	if len(business) > 0 {
-		platform = business[0]
-	}
+func New(service health.Service, log *slog.Logger, ready Readiness, businesses ...Business) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
 		var id [16]byte
@@ -78,9 +74,12 @@ func New(service health.Service, log *slog.Logger, ready Readiness, business ...
 			_ = json.NewEncoder(out).Encode(apiError{code, message, requestID})
 		}
 		if _, ok := PublicRoutes[r.URL.Path]; !ok {
-			if platform != nil && platform.Match(r) {
-				platform.ServeHTTP(out, r)
-				return
+			// 按装配顺序依次询问各业务处理器；基础平台与组卷各自的 mux 互不覆盖。
+			for _, business := range businesses {
+				if business != nil && business.Match(r) {
+					business.ServeHTTP(out, r)
+					return
+				}
 			}
 			if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
 				fail(401, "UNAUTHENTICATED", "此业务入口尚未启用")

@@ -423,33 +423,46 @@ func (a *App) publishedChunks(ctx context.Context, tx *sql.Tx, classID, profileI
 
 // searchCandidates 执行所选模式的检索，并报告本次是否调用了嵌入服务。
 // 关键字模式完全不调用网关，因此网关故障时它仍然可用。
-func (a *App) searchCandidates(ctx context.Context, mode, classID, profileID, query string, handoutIDs []string, topK int, threshold float64) ([]searchHit, bool, error) {
+// searchCandidates 返回候选命中、最高向量相似度与是否调用过嵌入。
+// 最高相似度用于问答的拒答判定：太低就说明材料里根本没有相关内容。
+func (a *App) searchCandidates(ctx context.Context, mode, classID, profileID, query string, handoutIDs []string, topK int, threshold float64) ([]searchHit, float64, bool, error) {
 	switch mode {
 	case modeKeyword:
 		hits, err := a.keywordSearch(ctx, a.db, classID, profileID, query, handoutIDs, topK)
-		return hits, false, err
+		return hits, 0, false, err
 	case modeVector:
 		vectors, err := a.gateway.embed(ctx, []string{query})
 		if err != nil {
-			return nil, true, err
+			return nil, 0, true, err
 		}
 		hits, err := a.vectorSearch(ctx, vectors[0], classID, handoutIDs, topK, threshold)
-		return hits, true, err
+		return hits, maxHitScore(hits), true, err
 	default:
 		keywordHits, err := a.keywordSearch(ctx, a.db, classID, profileID, query, handoutIDs, fusionPoolSize)
 		if err != nil {
-			return nil, false, err
+			return nil, 0, false, err
 		}
 		vectors, err := a.gateway.embed(ctx, []string{query})
 		if err != nil {
-			return nil, true, err
+			return nil, 0, true, err
 		}
 		vectorHits, err := a.vectorSearch(ctx, vectors[0], classID, handoutIDs, fusionPoolSize, threshold)
 		if err != nil {
-			return nil, true, err
+			return nil, 0, true, err
 		}
-		return fuseRRF(keywordHits, vectorHits, topK), true, nil
+		return fuseRRF(keywordHits, vectorHits, topK), maxHitScore(vectorHits), true, nil
 	}
+}
+
+// maxHitScore 取候选中的最高相似度；空结果返回 0。
+func maxHitScore(hits []searchHit) float64 {
+	best := 0.0
+	for _, hit := range hits {
+		if hit.Score > best {
+			best = hit.Score
+		}
+	}
+	return best
 }
 
 func (a *App) searchKnowledge(w http.ResponseWriter, r *http.Request, u *User) error {
@@ -524,7 +537,7 @@ func (a *App) searchKnowledge(w http.ResponseWriter, r *http.Request, u *User) e
 		activeProfile, threshold = profile, profileThreshold
 	}
 	// 模型调用与数据库读取分开：关键字路径完全不调用嵌入服务。
-	hits, embedCalled, err := a.searchCandidates(r.Context(), input.Mode, classID, activeProfile, input.Query, input.HandoutIDs, input.TopK, threshold)
+	hits, _, embedCalled, err := a.searchCandidates(r.Context(), input.Mode, classID, activeProfile, input.Query, input.HandoutIDs, input.TopK, threshold)
 	if err != nil {
 		// 记录可诊断的原因：错误文本来自模型通道或向量库，不含密钥与讲义正文。
 		log.Printf("knowledge search mode=%s embed_called=%t failed: %v", input.Mode, embedCalled, err)

@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -44,14 +45,18 @@ type App struct {
 	knowledge       bool
 	vectors         *vectorStore
 	gateway         *gatewayClient
-	seedEnabled     bool
-	seedDir         string
-	seedClassName   string
-	profileID       string
-	mu              sync.Mutex
-	attempts        map[string]attempt
-	mux             http.Handler
-	handlerOnce     sync.Once
+	// embedBatchSize 是单次嵌入请求的最大行数；百炼等 OpenAI 兼容接口上限为 10。
+	embedBatchSize int
+	// answerMinScore 是问答的拒答阈值：最高向量相似度低于它就直接拒答，不调用模型。
+	answerMinScore float64
+	seedEnabled    bool
+	seedDir        string
+	seedClassName  string
+	profileID      string
+	mu             sync.Mutex
+	attempts       map[string]attempt
+	mux            http.Handler
+	handlerOnce    sync.Once
 }
 type apiError struct {
 	status  int
@@ -332,6 +337,8 @@ func New(ctx context.Context, options Options) (*App, error) {
 		attempts: map[string]attempt{},
 	}
 	if a.knowledge {
+		a.embedBatchSize = embedBatchSizeFromEnv()
+		a.answerMinScore = answerMinScoreFromEnv()
 		a.gateway = newGatewayClient(options.Dimensions)
 		a.vectors = newVectorStore(options.Dimensions)
 		if err := a.vectors.ensureCollection(ctx); err != nil {
@@ -429,4 +436,32 @@ func (a *App) Seed(ctx context.Context) error {
 // CheckServerVariables 保留旧平台入口，实际委托给 migrations 包，避免两套判定。
 func CheckServerVariables(ctx context.Context, db *sql.DB) error {
 	return migrations.CheckServerVariables(ctx, db)
+}
+
+// embedBatchSizeFromEnv 读取 EMBEDDING_BATCH_SIZE，默认 10：
+// 百炼 OpenAI 兼容接口单次最多 10 行，超过会直接 400。
+func embedBatchSizeFromEnv() int {
+	raw := strings.TrimSpace(os.Getenv("EMBEDDING_BATCH_SIZE"))
+	if raw == "" {
+		return 10
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil || value < 1 || value > 100 {
+		return 10
+	}
+	return value
+}
+
+// answerMinScoreFromEnv 读取 KNOWLEDGE_ANSWER_MIN_SCORE，默认 0.40。
+// 阈值用 development 数据集标定：可答最低 0.413、不可答最高(可修复部分) 0.381，取两者之间。
+func answerMinScoreFromEnv() float64 {
+	raw := strings.TrimSpace(os.Getenv("KNOWLEDGE_ANSWER_MIN_SCORE"))
+	if raw == "" {
+		return 0.40
+	}
+	value, err := strconv.ParseFloat(raw, 64)
+	if err != nil || value < 0 || value > 1 {
+		return 0.40
+	}
+	return value
 }

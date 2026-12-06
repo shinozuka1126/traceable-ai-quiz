@@ -47,10 +47,22 @@ func testApp(t *testing.T) (*App, context.Context) {
 	if _, err = db.ExecContext(ctx, `SET FOREIGN_KEY_CHECKS=0`); err != nil {
 		t.Fatal(err)
 	}
-	for _, table := range []string{"chat_messages", "chat_sessions", "tool_calls", "tool_server_tools", "tool_servers", "prompts",
-		"knowledge_jobs", "knowledge_chunks", "knowledge_generations", "knowledge_documents", "knowledge_profiles",
-		"schema_migrations", "schema_migration_statements", "handouts", "memberships", "classrooms", "sessions", "users"} {
-		if _, err = db.ExecContext(ctx, "DROP TABLE IF EXISTS "+table); err != nil {
+	// 表清单从 information_schema 动态读取：迁移新增表时不必同步维护一份硬编码列表。
+	rows, err := db.QueryContext(ctx, `SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tables []string
+	for rows.Next() {
+		var name string
+		if err = rows.Scan(&name); err != nil {
+			t.Fatal(err)
+		}
+		tables = append(tables, name)
+	}
+	rows.Close()
+	for _, table := range tables {
+		if _, err = db.ExecContext(ctx, "DROP TABLE IF EXISTS `"+table+"`"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -605,7 +617,7 @@ func TestKeywordModeDoesNotCallEmbedding(t *testing.T) {
 		t.Fatalf("发布失败: %v", err)
 	}
 
-	hits, embedCalled, err := a.searchCandidates(ctx, modeKeyword, f.classID, a.profileID, "数据库", nil, 5, similarityThreshold)
+	hits, _, embedCalled, err := a.searchCandidates(ctx, modeKeyword, f.classID, a.profileID, "数据库", nil, 5, similarityThreshold)
 	if err != nil {
 		t.Fatalf("关键字模式不应因网关故障失败: %v", err)
 	}
@@ -617,7 +629,7 @@ func TestKeywordModeDoesNotCallEmbedding(t *testing.T) {
 	}
 
 	for _, mode := range []string{modeVector, modeHybrid} {
-		if _, _, modeErr := a.searchCandidates(ctx, mode, f.classID, a.profileID, "数据库", nil, 5, similarityThreshold); modeErr == nil {
+		if _, _, _, modeErr := a.searchCandidates(ctx, mode, f.classID, a.profileID, "数据库", nil, 5, similarityThreshold); modeErr == nil {
 			t.Fatalf("%s 模式在网关故障时必须明确报错", mode)
 		}
 	}

@@ -3,7 +3,7 @@
   "info": {
     "title": "可溯源 AI 出题：基础平台接口",
     "version": "0.1.0",
-    "description": "受控导入任务 1.3 的机器契约：骨架运维入口、认证、班级、讲义、知识库与站内问答。工具桥、Swagger UI 与出题入口不在本批范围。"
+    "description": "受控导入任务 1.3/1.4 的机器契约：骨架运维入口、认证、班级、讲义、知识库与站内问答。任务 1.5 追加 /api/classes/{class_id}/quiz 下的组卷与评测端点契约，尚未实现。工具桥与 Swagger UI 不在本批范围。"
   },
   "servers": [
     {
@@ -116,6 +116,9 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "409": {
             "description": "账号已被使用",
             "content": {
@@ -126,14 +129,11 @@
               }
             }
           },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "422": {
             "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -173,14 +173,14 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
           "422": {
             "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -232,20 +232,20 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
           "422": {
             "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }
@@ -478,11 +478,11 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "422": {
             "$ref": "#/components/responses/ValidationError"
@@ -535,17 +535,17 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "422": {
-            "$ref": "#/components/responses/ValidationError"
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
           }
         }
       },
@@ -583,11 +583,11 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -666,11 +666,11 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "422": {
             "$ref": "#/components/responses/ValidationError"
@@ -724,6 +724,12 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
@@ -736,12 +742,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
           },
           "422": {
             "$ref": "#/components/responses/ValidationError"
@@ -832,8 +832,14 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "409": {
             "description": "班级已归档",
@@ -845,14 +851,8 @@
               }
             }
           },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
           "422": {
             "$ref": "#/components/responses/ValidationError"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
           }
         }
       }
@@ -905,17 +905,17 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
           },
           "422": {
             "$ref": "#/components/responses/ValidationError"
@@ -961,6 +961,9 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
@@ -976,9 +979,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -1040,8 +1040,14 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "409": {
             "description": "班级已归档",
@@ -1063,14 +1069,8 @@
               }
             }
           },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
           "422": {
             "$ref": "#/components/responses/ValidationError"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
           }
         }
       }
@@ -1123,14 +1123,14 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -1171,6 +1171,9 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
@@ -1186,9 +1189,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -1231,11 +1231,11 @@
               }
             }
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -1303,8 +1303,14 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "409": {
             "description": "班级已归档",
@@ -1316,17 +1322,11 @@
               }
             }
           },
-          "503": {
-            "$ref": "#/components/responses/Unavailable"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
           "422": {
             "$ref": "#/components/responses/ValidationError"
           },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
           }
         }
       }
@@ -1375,20 +1375,20 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
-          "503": {
-            "$ref": "#/components/responses/Unavailable"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "422": {
             "$ref": "#/components/responses/ValidationError"
           },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
           }
         }
       }
@@ -1437,20 +1437,20 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
-          "503": {
-            "$ref": "#/components/responses/Unavailable"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "422": {
             "$ref": "#/components/responses/ValidationError"
           },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
           }
         }
       }
@@ -1493,6 +1493,9 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
@@ -1508,9 +1511,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -1549,14 +1549,14 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           }
         }
       },
@@ -1602,17 +1602,17 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "422": {
-            "$ref": "#/components/responses/ValidationError"
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
           }
         }
       },
@@ -1645,11 +1645,11 @@
               }
             }
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -1704,17 +1704,17 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "422": {
-            "$ref": "#/components/responses/ValidationError"
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
           }
         }
       },
@@ -1750,11 +1750,11 @@
               }
             }
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -1800,11 +1800,11 @@
               }
             }
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -1859,20 +1859,20 @@
               }
             }
           },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "422": {
-            "$ref": "#/components/responses/ValidationError"
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -1924,14 +1924,14 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -1976,6 +1976,15 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 1000
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "guided",
+                      "direct"
+                    ],
+                    "default": "guided",
+                    "description": "问答场景：guided 走「解题引导」技能（默认），direct 直接给出结论，用于教师查阅与自动评测"
                   }
                 }
               }
@@ -2021,20 +2030,20 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
-          "503": {
-            "$ref": "#/components/responses/Unavailable"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
           "422": {
             "$ref": "#/components/responses/ValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
           }
         }
       }
@@ -2098,14 +2107,14 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -2171,8 +2180,14 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "413": {
             "description": "文件超过 32 KB",
@@ -2184,14 +2199,8 @@
               }
             }
           },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
           "422": {
             "$ref": "#/components/responses/ValidationError"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
           }
         }
       }
@@ -2286,7 +2295,7 @@
           "ops"
         ],
         "summary": "依赖与迁移就绪探针",
-        "description": "在 2 秒预算内检查 MySQL、迁移版本与 Qdrant；未配置基础平台或任一依赖失败返回 503，不发送付费网关推理。",
+        "description": "在 2 秒预算内检查 MySQL、迁移版本与 Qdrant；配置基础平台后不因 KNOWLEDGE_ENABLED=false 跳过 Qdrant，Qdrant 未配置或不可达按依赖失败处理。未配置基础平台或任一依赖失败返回 503，不发送付费网关推理。",
         "security": [],
         "responses": {
           "200": {
@@ -2311,6 +2320,26 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "仅支持 GET",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "不接受查询参数",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2348,26 +2377,6 @@
                       }
                     }
                   }
-                }
-              }
-            }
-          },
-          "405": {
-            "description": "仅支持 GET",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "不接受查询参数",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2415,6 +2424,2350 @@
           }
         }
       }
+    },
+    "/api/classes/{class_id}/quiz/sources": {
+      "get": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "列出可选材的已发布讲义",
+        "description": "只返回该班已发布且有可用代次的讲义摘要、代次与可用定位类型，不暴露存储路径。未知查询参数返回 422。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "name": "handout_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "讲义摘要列表与游标",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/runs": {
+      "get": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "列出组卷任务",
+        "description": "status 必须是任务状态枚举之一；未知 status、未知 sort、非法 cursor 或 limit 返回 422，不忽略筛选后返回全量。默认 created_at DESC,id DESC。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RunStatus"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "任务摘要列表与游标",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "提交组卷任务",
+        "description": "返回 202 与任务标识；同班同操作者同幂等键的相同请求返回原结果，同键不同请求体返回 409。每班最多 2 个未终结组卷任务，超限 429。网关调用在任务中异步执行，不在此请求内发生。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "已接受的任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunAccepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiMalformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiPayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiRunLimit"
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiInternal"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "读取组卷任务详情",
+        "description": "返回冻结的请求参数、计数与当前状态。accepted_count 只表示自检通过，不代表教师审核通过。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "任务详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/runs/{run_id}/cancel": {
+      "post": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "取消组卷任务",
+        "description": "幂等：已终结的任务返回当前终态并保持不变。取消后不再写入迟到结果，已接受的草稿保留。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/RunId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "取消后的任务状态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiMalformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/papers": {
+      "get": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "列出题卷",
+        "description": "按 created_at DESC,id DESC 返回题卷摘要；游标包含全部排序键。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "题卷摘要列表与游标",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/papers/{paper_id}": {
+      "get": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "读取题卷详情",
+        "description": "返回版本、题目顺序、逐题有效性与当前内容。已发布快照不可改写；来源失效的题目标记为 invalid。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/PaperId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "题卷与题目摘要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/papers/{paper_id}/publish": {
+      "post": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "发布题卷",
+        "description": "形成不可变发布快照。存在活动任务、未审核题目、旧自检或失效来源时拒绝；题量不足且未确认返回 409 COUNT_CONFIRMATION_REQUIRED。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/PaperId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "发布后的题卷摘要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiMalformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiPayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiInternal"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/papers/{paper_id}/regenerate": {
+      "post": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "整卷重生成",
+        "description": "创建新任务与新草稿卷，旧卷保持不变。version 与当前不一致返回 409 PAPER_LOCKED。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/PaperId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegeneratePaperRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "新任务与题卷标识",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunAccepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiMalformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiPayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiRunLimit"
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiInternal"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/papers/{paper_id}/items/{item_id}/regenerate": {
+      "post": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "逐题重生成",
+        "description": "锁定原修订与题卷版本，成功后原子替换；失败或并发变更保留旧题。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/PaperId"
+          },
+          {
+            "$ref": "#/components/parameters/ItemId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegenerateItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "重生成任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunAccepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiMalformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiPayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiRunLimit"
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiInternal"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/papers/{paper_id}/export": {
+      "get": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "导出已发布题卷",
+        "description": "仅已发布且当前有效的题卷可导出。单卷最多 30 题、UTF-8 结果最多 5 MiB，超限返回 422 EXPORT_LIMIT 而不是截断的成功文件。试题版不含答案与解析。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/PaperId"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "markdown"
+              ]
+            }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "student",
+                "teacher"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "题卷附件",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/ApiSourceInvalid"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/items/{item_id}": {
+      "get": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "读取题目详情",
+        "description": "返回当前修订、来源、自检与审核摘要。教师视角包含答案与解析；本班学生请求返回 403。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/ItemId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "题目详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "编辑题目",
+        "description": "携带 expected_revision 的条件写；成功后 revision 加一并回到 draft 与 check pending，自动创建复检任务。并发旧修订返回 409 REVISION_CONFLICT。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/ItemId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "新修订的题目详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiMalformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiPayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiInternal"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/items/{item_id}/review": {
+      "post": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "审核题目",
+        "description": "只接受当前 revision 且自检为 pass 的题目。reject 时 comment 必填。修改后旧审核失效，不得沿用。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/ItemId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "审核后的题目详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiMalformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiPayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiInternal"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/items/{item_id}/sources/{source_id}": {
+      "get": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "读取题目来源原文",
+        "description": "服务端回查班级、题目归属与代次；来源失效返回 410 SOURCE_INVALID，越班或错配来源返回 404。返回的原文相对地址仍需经业务鉴权访问。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/ItemId"
+          },
+          {
+            "$ref": "#/components/parameters/SourceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "来源定位与原文",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "410": {
+            "$ref": "#/components/responses/ApiSourceInvalid"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/eval/datasets": {
+      "get": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "列出评测集版本",
+        "description": "评测集通过受控 JSONL 导入装载，不提供网页任意上传或执行脚本能力。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "评测集版本摘要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalDatasetList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      },
+      "post": {
+        "summary": "整批导入评测集（JSONL）",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "dataset_key",
+                  "version",
+                  "split",
+                  "content"
+                ],
+                "properties": {
+                  "dataset_key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "split": {
+                    "type": "string",
+                    "enum": [
+                      "development",
+                      "holdout"
+                    ]
+                  },
+                  "rubric_version": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "JSONL 文本，单批最多 500 行 / 5 MiB"
+                  },
+                  "source_versions": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "导入结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "dataset_id",
+                    "version",
+                    "cases",
+                    "hash"
+                  ],
+                  "properties": {
+                    "dataset_id": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "integer"
+                    },
+                    "cases": {
+                      "type": "integer"
+                    },
+                    "hash": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiMalformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiPayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/eval/runs": {
+      "get": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "列出评测实验",
+        "description": "按 created_at DESC,id DESC 返回；包含状态、指标与门禁状态。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "实验摘要列表与游标",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalRunList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "发起评测实验",
+        "description": "配置白名单校验；服务器决定实际模型与地址，客户端不能提交任意模型或系统提示词。实验输出不进入生产题卷。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvalRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "已接受的实验",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiMalformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiPayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiRunLimit"
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiInternal"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/eval/runs/{eval_run_id}": {
+      "get": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "读取评测实验",
+        "description": "返回实验状态、各指标与 gate_status。指标分母为零时 value 为 null，不当作 0 或 100%。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/EvalRunId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "实验详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalRun"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/eval/runs/{eval_run_id}/report": {
+      "get": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "读取评测报告",
+        "description": "未完成时附缺失项，不伪造完成时间或指标。报告最多 5 MiB，超限明确报错。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/EvalRunId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "结构化报告",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/eval/runs/{eval_run_id}/annotations": {
+      "post": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "提交本人标注",
+        "description": "只能写入当前登录标注者的标签，不能冒充他人；expected_annotation_version 不一致返回 409。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/EvalRunId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnotationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "当前标注者的标签",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnotationView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiMalformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiPayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiInternal"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/eval/runs/{eval_run_id}/adjudications": {
+      "post": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "提交裁定",
+        "description": "保留原始标签与裁定者，不覆盖标注历史。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/EvalRunId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjudicationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "裁定记录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjudicationView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiMalformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiPayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiInternal"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/eval/baselines": {
+      "post": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "冻结基线",
+        "description": "只允许已完成且标注足额的实验冻结为不可变基线；阈值由实测确定，自动门禁不得写回基线。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BaselineRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "新建的基线版本",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiMalformed"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiPayloadTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiInternal"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/items/{item_id}/recheck": {
+      "post": {
+        "tags": [
+          "quiz"
+        ],
+        "summary": "对当前修订重新自检",
+        "description": "重跑结构校验与来源复核（切片存在、代次仍是活动代次、引用原文仍匹配），写入新的自检记录并把 check_state 更新为 pass 或 fail。",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ClassIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/ItemId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "重新自检后的题目详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/eval/runs/{eval_run_id}/results": {
+      "get": {
+        "summary": "列出评测结果（含用例输入与期望）",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eval_run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "结果列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EvalResult"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/papers/{paper_id}/items/{item_id}/replacement-previews": {
+      "post": {
+        "summary": "生成换题预览（不修改题目）",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paper_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "focus_point": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50,
+                    "description": "新题必须覆盖的重点，须属于本次运行声明的重点"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "预览草稿",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "preview_id",
+                    "focus_point",
+                    "old",
+                    "new",
+                    "sources",
+                    "expires_at"
+                  ],
+                  "properties": {
+                    "preview_id": {
+                      "type": "string"
+                    },
+                    "focus_point": {
+                      "type": "string"
+                    },
+                    "old": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "new": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/quiz/papers/{paper_id}/items/{item_id}/replacement": {
+      "post": {
+        "summary": "确认应用换题预览（只替换该题）",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paper_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "preview_id",
+                  "expected_version",
+                  "expected_revision",
+                  "reason"
+                ],
+                "properties": {
+                  "preview_id": {
+                    "type": "string"
+                  },
+                  "expected_version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "expected_revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "替换后的题目",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/practice/papers": {
+      "get": {
+        "summary": "学生可作答的已发布试卷列表",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已发布试卷列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "title",
+                          "version",
+                          "requested_count",
+                          "item_count",
+                          "submitted"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "integer"
+                          },
+                          "requested_count": {
+                            "type": "integer"
+                          },
+                          "item_count": {
+                            "type": "integer"
+                          },
+                          "submitted": {
+                            "type": "boolean"
+                          },
+                          "published_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/practice/papers/{paper_id}": {
+      "get": {
+        "summary": "学生题面（不含答案、解析与来源）",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paper_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "题面",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "title",
+                    "version",
+                    "requested_count",
+                    "items",
+                    "published_at"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "integer"
+                    },
+                    "requested_count": {
+                      "type": "integer"
+                    },
+                    "published_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "position",
+                          "type",
+                          "stem",
+                          "options"
+                        ],
+                        "properties": {
+                          "position": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "single_choice",
+                              "true_false",
+                              "fill_blank"
+                            ]
+                          },
+                          "stem": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "id",
+                                "text"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
+    },
+    "/api/classes/{class_id}/practice/papers/{paper_id}/my-submission": {
+      "put": {
+        "summary": "交卷（每人每卷一次，可重试）",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paper_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "paper_version",
+                  "answers"
+                ],
+                "properties": {
+                  "paper_version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "answers": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "position",
+                        "value"
+                      ],
+                      "properties": {
+                        "position": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "value": {
+                          "description": "单选为选项 ID 字符串，判断为布尔值，填空为 1–500 字字符串"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "相同内容重试，返回首次回执"
+          },
+          "201": {
+            "description": "首次提交的回执",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "paper_id",
+                    "paper_version",
+                    "status",
+                    "submitted_at"
+                  ],
+                  "properties": {
+                    "paper_id": {
+                      "type": "string"
+                    },
+                    "paper_version": {
+                      "type": "integer"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "submitted"
+                      ]
+                    },
+                    "submitted_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiConflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ApiValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDependencyUnavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2459,6 +4812,94 @@
           "maxLength": 60
         },
         "description": "技能名，例如「解题引导」"
+      },
+      "ClassIdPath": {
+        "name": "class_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "班级标识"
+      },
+      "RunId": {
+        "name": "run_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "组卷任务标识"
+      },
+      "PaperId": {
+        "name": "paper_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "题卷标识"
+      },
+      "ItemId": {
+        "name": "item_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "题目标识"
+      },
+      "SourceId": {
+        "name": "source_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "题目来源标识"
+      },
+      "EvalRunId": {
+        "name": "eval_run_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "评测实验标识"
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "不透明游标，编码全部排序键（created_at 与 id）"
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "description": "页大小 1-100，默认 20；0 或 101 返回 422"
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[ -~]+$"
+        },
+        "description": "1-128 个可打印 ASCII 字符；同键不同请求体返回 409"
       }
     },
     "responses": {
@@ -2551,6 +4992,116 @@
             }
           }
         }
+      },
+      "ApiMalformed": {
+        "description": "请求体不是合法 JSON（400 MALFORMED_JSON）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "ApiUnauthorized": {
+        "description": "未登录、会话过期或令牌无效（401 UNAUTHENTICATED）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "ApiForbidden": {
+        "description": "无权限，或写请求来源不是本站（403 FORBIDDEN / ORIGIN_REJECTED）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "ApiNotFound": {
+        "description": "资源不存在；越班对象一律按不存在处理（404 NOT_FOUND）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "ApiConflict": {
+        "description": "状态冲突：幂等键、修订、题卷锁、审核前置或题量确认（409）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "ApiSourceInvalid": {
+        "description": "来源失效：代次重建或讲义删除后不可再读取（410 SOURCE_INVALID）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "ApiPayloadTooLarge": {
+        "description": "请求体超过 256 KiB（413 PAYLOAD_TOO_LARGE）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "ApiValidationError": {
+        "description": "参数校验失败：非法枚举、未知查询参数、配额不等、范围不可用（422）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "ApiRunLimit": {
+        "description": "班级活动组卷任务超过 2 个（429 RUN_LIMIT）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "ApiInternal": {
+        "description": "未预期的服务端错误（500 INTERNAL_ERROR）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "ApiDependencyUnavailable": {
+        "description": "依赖不可达：数据库或网关在预算内未就绪（503 DEPENDENCY_UNAVAILABLE）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
       }
     },
     "schemas": {
@@ -2638,6 +5189,15 @@
             ],
             "default": "qa",
             "description": "问答应用；任务 1.3 仅保留 qa，出题入口不开放"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "guided",
+              "direct"
+            ],
+            "default": "guided",
+            "description": "问答场景：guided 走「解题引导」技能（默认），direct 直接给出结论，用于教师查阅与自动评测"
           }
         }
       },
@@ -3048,6 +5608,12 @@
       },
       "Locator": {
         "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "start",
+          "end"
+        ],
         "properties": {
           "type": {
             "type": "string",
@@ -3070,8 +5636,7 @@
             "type": "string"
           },
           "converted": {
-            "type": "boolean",
-            "description": "DOC/PPT 经格式转换提取时为 true"
+            "type": "boolean"
           }
         }
       },
@@ -3348,6 +5913,1792 @@
               "teacher",
               "student"
             ]
+          }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ApiErrorCode"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "仅包含安全的字段级错误说明"
+          }
+        }
+      },
+      "ApiErrorCode": {
+        "type": "string",
+        "enum": [
+          "MALFORMED_JSON",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "ORIGIN_REJECTED",
+          "NOT_FOUND",
+          "IDEMPOTENCY_CONFLICT",
+          "REVISION_CONFLICT",
+          "PAPER_LOCKED",
+          "RUN_ACTIVE",
+          "REVIEW_REQUIRED",
+          "COUNT_CONFIRMATION_REQUIRED",
+          "SOURCE_INVALID",
+          "PAYLOAD_TOO_LARGE",
+          "VALIDATION_ERROR",
+          "SOURCE_EMPTY",
+          "UNSUPPORTED_SCOPE",
+          "EXPORT_LIMIT",
+          "RUN_LIMIT",
+          "DEPENDENCY_UNAVAILABLE",
+          "INTERNAL_ERROR"
+        ]
+      },
+      "RunStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "partial",
+          "failed",
+          "cancelled"
+        ]
+      },
+      "ItemReviewState": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "approved",
+          "rejected"
+        ]
+      },
+      "ItemCheckState": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "pass",
+          "fail",
+          "inconclusive"
+        ]
+      },
+      "SourceValidity": {
+        "type": "string",
+        "enum": [
+          "valid",
+          "invalid"
+        ]
+      },
+      "PaperStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published"
+        ]
+      },
+      "EvalStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "awaiting_annotation",
+          "completed",
+          "failed",
+          "cancelled"
+        ]
+      },
+      "GateStatus": {
+        "type": "string",
+        "enum": [
+          "passed",
+          "failed",
+          "blocked"
+        ]
+      },
+      "SourceScope": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "all"
+              }
+            },
+            "description": "整份讲义；不得与同讲义的范围混用"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "start",
+              "end"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "pdf_page",
+                  "ppt_slide",
+                  "word_paragraph",
+                  "txt_line"
+                ]
+              },
+              "start": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "end": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "闭区间上界，必须大于等于 start"
+              }
+            }
+          }
+        ]
+      },
+      "SourceSelection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "handout_id",
+          "scope"
+        ],
+        "properties": {
+          "handout_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "$ref": "#/components/schemas/SourceScope"
+          }
+        }
+      },
+      "TypeCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "single_choice",
+          "true_false",
+          "fill_blank"
+        ],
+        "properties": {
+          "single_choice": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "true_false": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "fill_blank": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          }
+        },
+        "description": "各题型配额之和必须等于 question_count"
+      },
+      "DifficultyCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "properties": {
+          "easy": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "medium": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "hard": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          }
+        },
+        "description": "各难度配额之和必须等于 question_count；逐题难度必须等于题位计划"
+      },
+      "GenerationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "sources",
+          "question_count",
+          "type_counts",
+          "difficulty_counts"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/SourceSelection"
+            },
+            "description": "去重后涉及 1-10 份讲义；同一讲义可重复出现以表达多个区间"
+          },
+          "question_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "type_counts": {
+            "$ref": "#/components/schemas/TypeCounts"
+          },
+          "difficulty_counts": {
+            "$ref": "#/components/schemas/DifficultyCounts"
+          },
+          "include_explanation": {
+            "type": "boolean",
+            "default": true
+          },
+          "constraints": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "可选出题约束；用于强化证据要求或明确拒绝编造",
+            "properties": {
+              "min_source_quote_chars": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000,
+                "description": "引用原文的最短长度（Unicode 码点）；不足的候选判为 QUOTE_TOO_SHORT"
+              },
+              "forced_chunk_ids": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "description": "限定可引用的切片；必须落在本次来源范围内，否则提交返回 422"
+              },
+              "allow_outside_material": {
+                "type": "boolean",
+                "description": "显式禁止项：为 true 时提交返回 422 UNSUPPORTED_CONSTRAINT，产品不生成材料之外的内容"
+              }
+            }
+          },
+          "focus_points": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "本次练习的重点考点；每个题位按序号轮流绑定其中一个",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            }
+          }
+        }
+      },
+      "RunAccepted": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "run_id",
+          "paper_id",
+          "status"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string"
+          },
+          "paper_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          }
+        }
+      },
+      "RunSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "requested_count",
+          "settled_slots",
+          "accepted_count",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "paper_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "requested_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "settled_slots": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "accepted_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rejected_attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RunList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunSummary"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RunView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "class_id",
+          "status",
+          "requested_count",
+          "settled_slots",
+          "accepted_count",
+          "rejected_attempts",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "class_id": {
+            "type": "string"
+          },
+          "paper_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "production",
+              "evaluation"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/GenerationRequest"
+          },
+          "requested_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "settled_slots": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "accepted_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rejected_attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "prompt_version": {
+            "type": "string"
+          },
+          "model_config_version": {
+            "type": "string"
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "PaperSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "status",
+          "version",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PaperStatus"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "item_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "effective_validity": {
+            "$ref": "#/components/schemas/SourceValidity"
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PaperList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaperSummary"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CheckSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "overall"
+        ],
+        "properties": {
+          "overall": {
+            "$ref": "#/components/schemas/ItemCheckState"
+          },
+          "rule_version": {
+            "type": "string"
+          },
+          "judge_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReviewSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision",
+          "revision",
+          "created_at"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actor_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ItemSourceRef": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "handout_id",
+          "ordinal",
+          "char_start",
+          "char_end",
+          "validity"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "handout_id": {
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "locator": {
+            "$ref": "#/components/schemas/Locator"
+          },
+          "char_start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "char_end": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validity": {
+            "$ref": "#/components/schemas/SourceValidity"
+          }
+        }
+      },
+      "ItemDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "class_id",
+          "revision",
+          "type",
+          "stem",
+          "review_state",
+          "check_state",
+          "source_validity"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "class_id": {
+            "type": "string"
+          },
+          "paper_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "position": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "single_choice",
+              "true_false",
+              "fill_blank"
+            ]
+          },
+          "stem": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "text"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "answer": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "description": "选择题为 A-D；判断题为布尔；填空题为字符串"
+          },
+          "explanation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ]
+          },
+          "knowledge_points": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ItemReviewState"
+          },
+          "check_state": {
+            "$ref": "#/components/schemas/ItemCheckState"
+          },
+          "source_validity": {
+            "$ref": "#/components/schemas/SourceValidity"
+          },
+          "check": {
+            "$ref": "#/components/schemas/CheckSummary"
+          },
+          "review": {
+            "$ref": "#/components/schemas/ReviewSummary"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemSourceRef"
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PaperItemRef": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_id",
+          "position",
+          "revision",
+          "check_state",
+          "review_state",
+          "source_validity"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "single_choice",
+              "true_false",
+              "fill_blank"
+            ]
+          },
+          "check_state": {
+            "$ref": "#/components/schemas/ItemCheckState"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ItemReviewState"
+          },
+          "source_validity": {
+            "$ref": "#/components/schemas/SourceValidity"
+          }
+        }
+      },
+      "PaperDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "class_id",
+          "title",
+          "status",
+          "version",
+          "items"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "class_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PaperStatus"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "requested_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "effective_validity": {
+            "$ref": "#/components/schemas/SourceValidity"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaperItemRef"
+            }
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "focus_points": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "本次练习的重点考点；每个题位按序号轮流绑定其中一个",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "description": "按重点顺序的覆盖情况；仅在声明了 focus_points 时返回",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "point",
+                "item_ids",
+                "covered"
+              ],
+              "properties": {
+                "point": {
+                  "type": "string"
+                },
+                "item_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "covered": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ItemPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expected_revision"
+        ],
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "stem": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "options": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "text"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "answer": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "explanation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ]
+          },
+          "knowledge_points": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            }
+          }
+        },
+        "description": "完整提交所有可编辑字段，不做部分合并；提交后回到 draft 与 check pending"
+      },
+      "ReviewRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expected_revision",
+          "decision"
+        ],
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          }
+        },
+        "description": "reject 时 comment 必填"
+      },
+      "RegenerateItemRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expected_version",
+          "expected_revision",
+          "reason"
+        ],
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "focus_point": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "description": "指定新题必须覆盖的重点；必须是本次运行声明的重点之一"
+          }
+        }
+      },
+      "RegeneratePaperRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expected_version"
+        ],
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          }
+        }
+      },
+      "PublishRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expected_version",
+          "confirm_actual_count"
+        ],
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "confirm_actual_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30,
+            "description": "题量不足时由教师显式确认实际题数"
+          }
+        }
+      },
+      "SourceObject": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_id",
+          "handout_id",
+          "chunk_id",
+          "ordinal",
+          "char_start",
+          "char_end",
+          "validity"
+        ],
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "handout_id": {
+            "type": "string"
+          },
+          "generation_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "chunk_id": {
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "locator": {
+            "$ref": "#/components/schemas/Locator"
+          },
+          "char_start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "char_end": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quote": {
+            "type": "string"
+          },
+          "validity": {
+            "$ref": "#/components/schemas/SourceValidity"
+          },
+          "content_url": {
+            "type": "string",
+            "description": "经鉴权的原文相对地址，仍需业务权限"
+          }
+        }
+      },
+      "SourceSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "handout_id",
+          "title",
+          "generation_id",
+          "locator_types"
+        ],
+        "properties": {
+          "handout_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "generation_id": {
+            "type": "string"
+          },
+          "locator_types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "all",
+                "pdf_page",
+                "ppt_slide",
+                "word_paragraph",
+                "txt_line"
+              ]
+            }
+          },
+          "max_ordinal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SourceList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceSummary"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EvalDataset": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "split",
+          "manifest_hash",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "split": {
+            "type": "string",
+            "enum": [
+              "development",
+              "holdout"
+            ]
+          },
+          "manifest_hash": {
+            "type": "string"
+          },
+          "case_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rubric_version": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EvalDatasetList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvalDataset"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EvalRunRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dataset_id",
+          "dataset_version",
+          "prompt_version",
+          "semantic_check"
+        ],
+        "properties": {
+          "dataset_id": {
+            "type": "string"
+          },
+          "dataset_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "prompt_version": {
+            "type": "string"
+          },
+          "semantic_check": {
+            "type": "boolean"
+          },
+          "repeat_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3,
+            "default": 1
+          },
+          "baseline_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "description": "客户端不提交模型或地址，服务端按配置决定"
+      },
+      "MetricValue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "missing_reason"
+        ],
+        "properties": {
+          "numerator": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "denominator": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sample_count": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "missing_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "description": "空分母时 value 为 null，不能当作 0 或 100%"
+      },
+      "EvalMetrics": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/components/schemas/MetricValue"
+        },
+        "description": "键为指标名，例如 delivery_completion、source_accuracy、recall_at_4"
+      },
+      "EvalRun": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "class_id",
+          "status",
+          "config",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "class_id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EvalStatus"
+          },
+          "config": {
+            "$ref": "#/components/schemas/EvalRunRequest"
+          },
+          "gate_status": {
+            "$ref": "#/components/schemas/GateStatus"
+          },
+          "baseline_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/EvalMetrics"
+          },
+          "annotation_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "partial",
+              "complete",
+              "not_required"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "EvalRunList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvalRun"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EvalReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema_version",
+          "run_id",
+          "config",
+          "repeats",
+          "metrics",
+          "annotation_status",
+          "gate"
+        ],
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "run_id": {
+            "type": "string"
+          },
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dataset_manifest": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "config": {
+            "$ref": "#/components/schemas/EvalRunRequest"
+          },
+          "repeats": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/EvalMetrics"
+          },
+          "annotation_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "partial",
+              "complete",
+              "not_required"
+            ]
+          },
+          "gate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "$ref": "#/components/schemas/GateStatus"
+              },
+              "baseline_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "violations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AnnotationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "result_id",
+          "rubric_version",
+          "labels",
+          "expected_annotation_version"
+        ],
+        "properties": {
+          "result_id": {
+            "type": "string"
+          },
+          "rubric_version": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "expected_annotation_version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "AnnotationView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "result_id",
+          "annotator_id",
+          "version",
+          "labels"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "result_id": {
+            "type": "string"
+          },
+          "annotator_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "adjudicated": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdjudicationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "result_id",
+          "annotation_ids",
+          "final_labels",
+          "reason"
+        ],
+        "properties": {
+          "result_id": {
+            "type": "string"
+          },
+          "annotation_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string"
+            }
+          },
+          "final_labels": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      },
+      "AdjudicationView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "result_id",
+          "final_labels"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "result_id": {
+            "type": "string"
+          },
+          "annotation_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "final_labels": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "adjudicator_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BaselineRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "completed_eval_run_id",
+          "thresholds",
+          "reason"
+        ],
+        "properties": {
+          "completed_eval_run_id": {
+            "type": "string"
+          },
+          "thresholds": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MetricValue"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      },
+      "BaselineView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "source_eval_run_id",
+          "thresholds",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source_eval_run_id": {
+            "type": "string"
+          },
+          "dataset_hash": {
+            "type": "string"
+          },
+          "thresholds": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MetricValue"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EvalResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "case_id",
+          "repeat_no",
+          "output_ref",
+          "status",
+          "task_kind",
+          "input",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "case_id": {
+            "type": "string"
+          },
+          "repeat_no": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "output_ref": {
+            "type": "string"
+          },
+          "metrics": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed",
+              "invalid"
+            ]
+          },
+          "task_kind": {
+            "type": "string",
+            "enum": [
+              "qa",
+              "generation"
+            ]
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "expected": {
+            "type": "object",
+            "additionalProperties": true
           }
         }
       }

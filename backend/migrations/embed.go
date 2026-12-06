@@ -403,6 +403,29 @@ func verifyKnown(ctx context.Context, conn *sql.Conn, name string) error {
 		return verifyColumnDefinition(ctx, conn, "knowledge_generations", "chunk_note", "varchar(160) NOT NULL DEFAULT ''")
 	case "003_prompt_skills_and_sessions.sql":
 		return requireTables(ctx, conn, "prompts", "chat_sessions", "chat_messages")
+	case "004_quiz_core.sql":
+		if err := requireTables(ctx, conn,
+			"question_papers", "generation_runs", "generation_slots", "generation_attempts",
+			"question_items", "question_sources", "question_checks", "question_reviews", "question_paper_items"); err != nil {
+			return err
+		}
+		// 组合外键是跨班隔离的唯一结构化保障，单独复核一条以拦截列顺序或引用目标被改动。
+		if err := verifyForeignKey(ctx, conn, "question_sources", "question_sources_item_fk", "item_id,class_id", "question_items", "id,class_id", "CASCADE"); err != nil {
+			return err
+		}
+		return verifyForeignKey(ctx, conn, "question_paper_items", "question_paper_items_paper_fk", "paper_id,class_id", "question_papers", "id,class_id", "CASCADE")
+	case "008_practice_submissions.sql":
+		return requireTables(ctx, conn, "practice_submissions")
+	case "007_replacement_previews.sql":
+		return requireTables(ctx, conn, "question_replacement_previews")
+	case "005_quiz_jobs_eval_audit.sql":
+		if err := requireTables(ctx, conn,
+			"quiz_prompt_versions", "quiz_jobs", "request_idempotency",
+			"eval_datasets", "eval_cases", "eval_runs", "eval_results",
+			"eval_annotations", "eval_baselines", "audit_events"); err != nil {
+			return err
+		}
+		return verifyForeignKey(ctx, conn, "eval_results", "eval_results_run_fk", "eval_run_id,class_id", "eval_runs", "id,class_id", "CASCADE")
 	}
 	return nil
 }

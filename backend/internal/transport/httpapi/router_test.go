@@ -88,6 +88,21 @@ func (s stubReadiness) Ready(context.Context) (map[string]string, bool) {
 	return s.checks, s.ready
 }
 
+// 依赖未就绪只影响 readyz；进程存活探针必须保持 200。
+func TestHealthzStaysAliveWhenDependencyUnready(t *testing.T) {
+	var logs bytes.Buffer
+	handler := New(health.New("fixture", "test"), logging.New(&logs, "api", "test", "fixture", "INFO"), stubReadiness{
+		checks: map[string]string{"mysql": "ok", "migrations": "ok", "qdrant": "unavailable"},
+	})
+	for path, want := range map[string]int{"/api/healthz": 200, "/api/readyz": 503} {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		if rec.Code != want {
+			t.Fatalf("%s got %d, want %d", path, rec.Code, want)
+		}
+	}
+}
+
 func TestContractAndRoutesBidirectional(t *testing.T) {
 	data, err := contract.ReadFile("openapi.json")
 	if err != nil {
