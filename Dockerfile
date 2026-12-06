@@ -4,9 +4,13 @@ ARG GO_IMAGE
 ARG NODE_IMAGE
 ARG NGINX_IMAGE
 ARG ALPINE_IMAGE
+# GOPROXY 允许受限网络下切换到可达的代理；默认保持 Go 官方行为。
+ARG GOPROXY=https://proxy.golang.org,direct
 
 FROM ${GO_IMAGE} AS go-build
-ENV CGO_ENABLED=0 GOTOOLCHAIN=local
+# 全局 ARG 在阶段内必须重新声明才能用于 ENV。
+ARG GOPROXY=https://proxy.golang.org,direct
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=${GOPROXY}
 WORKDIR /src
 COPY backend/ ./
 # toolchain 行在 GOTOOLCHAIN=local 下不单独强制补丁版本；这里显式断言镜像版本。

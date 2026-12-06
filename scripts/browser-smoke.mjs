@@ -84,6 +84,7 @@ const handoutRow = title => page.locator('.content tbody tr').filter({ hasText: 
 const alert = () => page.getByRole('alert').last()
 
 async function selectClass(name) {
+  await page.locator('.class-switch').click()
   await expect(classItem(name)).toBeVisible({ timeout: 15000 })
   await classItem(name).click()
   await expect(page.getByRole('heading', { level: 1, name, exact: false })).toBeVisible({ timeout: 15000 })
@@ -150,9 +151,9 @@ try {
   await page.getByLabel('账号').fill(teacherName)
   await page.getByLabel('密码').fill(password)
   await page.locator('form').getByRole('button', { name: '登录', exact: true }).click()
-  await expect(page.getByText('正在加载班级…', { exact: false })).toBeVisible()
-  await expect(page.getByText('我的班级', { exact: false })).toBeVisible()
-  await expect(page.getByText('尚无班级。', { exact: false })).toBeVisible({ timeout: 15000 })
+  await expect(page.locator('.content').getByText('正在加载班级…', { exact: false })).toBeVisible()
+  await expect(page.locator('.class-switch')).toBeVisible()
+  await expect(page.locator('.content').getByText('尚无班级。', { exact: false })).toBeVisible({ timeout: 15000 })
   await page.unroute('**/api/classes')
 
   await page.route('**/api/classes', route => route.fulfill({
@@ -164,11 +165,12 @@ try {
   check('班级列表 503 显示请求号', (await alert().textContent())?.includes('REQ-CLASSES-503'))
   await page.unroute('**/api/classes')
   await page.getByRole('button', { name: '重试', exact: true }).first().click()
-  await expect(page.getByText('尚无班级。', { exact: false })).toBeVisible()
+  await expect(page.locator('.content').getByText('尚无班级。', { exact: false })).toBeVisible()
 
   // 3. 通过页面创建班级，验证详情加载、邀请码与讲义空态。
   const detailDelayPattern = new RegExp('/api/classes/[^/]+$')
   await page.route(detailDelayPattern, async route => { await sleep(900); await route.continue().catch(() => {}) })
+  await page.locator('.class-switch').click()
   await page.getByPlaceholder('班级名称').fill(className)
   await page.getByPlaceholder('描述（可选）').fill('浏览器回归合成班级')
   const createPromise = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/classes')
@@ -391,8 +393,8 @@ try {
   await otherPage.getByLabel('账号').fill(otherTeacherName)
   await otherPage.getByLabel('密码').fill(password)
   await otherPage.locator('form').getByRole('button', { name: '登录', exact: true }).click()
-  await expect(otherPage.getByText('我的班级', { exact: false })).toBeVisible()
-  await expect(otherPage.getByText('尚无班级。', { exact: false })).toBeVisible()
+  await expect(otherPage.locator('.class-switch')).toBeVisible()
+  await expect(otherPage.locator('.content').getByText('尚无班级。', { exact: false })).toBeVisible()
   check('他班教师页面不显示目标班级', await otherPage.getByText(className, { exact: false }).count() === 0)
   check('他班教师页面不显示目标讲义', await otherPage.getByText(handoutTitle, { exact: false }).count() === 0)
   await otherContext.close()
@@ -406,11 +408,12 @@ try {
 
   // 12. 详情 403 的页面错误与重试（真实跨班 403 已在上方服务端校验）。
   await page.reload()
-  await expect(page.getByText('我的班级', { exact: false })).toBeVisible()
+  await expect(page.locator('.class-switch')).toBeVisible()
   await page.route(detailPattern, route => route.fulfill({
     status: 403, contentType: 'application/json',
     body: JSON.stringify({ error: '无权访问该班级', request_id: 'REQ-DETAIL-403' }),
   }))
+  await page.locator('.class-switch').click()
   await classItem(className).click()
   await expectAlertText('无权访问该班级')
   check('详情 403 显示请求号', (await alert().textContent())?.includes('REQ-DETAIL-403'))

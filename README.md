@@ -6,7 +6,7 @@
 
 `v0.0.1-skeleton` 是可启动工程壳；任务 1.3 已按固定上游提交受控适配基础平台：登录/会话、班级与成员、讲义上传下载、知识库索引/检索/原文回表、站内问答 SSE，以及可重入 MySQL 迁移器。前端提供登录、班级、讲义与知识库页面，quiz 出题入口仍关闭。
 
-数据库、Qdrant 与课程网关是可选服务：`DATABASE_URL` 为空时 api 只启动骨架运维入口；配置后启用基础平台。任务 1.4 已补齐 `platform` profile 的独立迁移、依赖等待、`/api/healthz` 与 `/api/readyz`、优雅停机及 nginx 动态解析；任务 4 的生成链路与任务 6 的教师工作台尚未完成，不能把基础平台通过解释为完整业务通过。
+基础平台整体可选：`DATABASE_URL` 为空时 api 只启动骨架运维入口；配置后启用基础平台，此时 MySQL 与 Qdrant 都是就绪必需依赖，`KNOWLEDGE_ENABLED` 只控制知识库路由与 worker，不改变 `/api/readyz` 的检查范围。任务 1.4 补齐 `platform` profile 的独立迁移、依赖等待、`/api/healthz` 与 `/api/readyz`、优雅停机及 nginx 动态解析；任务 4 的生成链路与任务 6 的教师工作台尚未完成，不能把基础平台通过解释为完整业务通过。
 
 ## 本机启动
 
@@ -71,7 +71,8 @@ pwsh scripts/setup.ps1
 #    同时填写 ADMIN_PASSWORD、KNOWLEDGE_ENABLED 与服务端网关配置。
 
 # 3. 五服务（mysql/qdrant/migrate/api/worker）+ web 启动。
-#    migrate 是一次性阶段：依赖健康后执行迁移并退出；api/worker 只校验版本，web 最后启动。
+#    migrate 是一次性阶段：MySQL 与 Qdrant 健康后执行迁移并退出；
+#    api/worker 只校验版本并等待迁移成功，web 在 api 健康后最后启动。
 docker compose --profile platform up --build -d --wait
 
 # 4. 探针（免认证）：healthz 只表示进程存活，readyz 检查 MySQL/Qdrant/迁移。
@@ -99,7 +100,7 @@ cd frontend; npm run build; cd ..
 | ADMIN_USERNAME / ADMIN_PASSWORD | 首次启动幂等创建管理员；密码 8–72 字节，不写日志 |
 | UPLOAD_DIR | 私有讲义目录；只通过业务路由读取 |
 | KNOWLEDGE_ENABLED | 启用知识库、worker 与索引路由；默认 false |
-| QDRANT_URL / QDRANT_COLLECTION | Qdrant 地址与集合；compose 内默认 `http://qdrant:6333`，readyz 只读取 `/readyz` |
+| QDRANT_URL / QDRANT_COLLECTION | Qdrant 地址与集合；compose 内默认 `http://qdrant:6333`，readyz 只读取 `/readyz`；配置基础平台后为就绪必需，留空或不可达返回 503 |
 | GATEWAY_BASE_URL / EMBEDDING_MODEL / CHAT_MODEL | 服务端课程网关与模型；不得下发浏览器 |
 | APP_ORIGIN / COOKIE_SECURE | Cookie 同源与 HTTPS 开关 |
 | MYSQL_IMAGE / QDRANT_IMAGE | `platform` profile 的固定镜像摘要 |
@@ -121,7 +122,7 @@ cd frontend; npm run build; cd ..
 | HEALTHCHECK_* / API_HEALTHCHECK_START_PERIOD | 容器探针 10 秒周期、2 秒超时、连续 3 次失败；platform 模式下 api 探针走 readyz |
 | GO_IMAGE / NODE_IMAGE / NGINX_IMAGE / ALPINE_IMAGE | 构建镜像引用，模板包含精确摘要，升级需审查 |
 
-免认证入口只有 GET `/health`、`/api/health`、`/api/healthz`、`/api/readyz`、`/api/openapi.json`；业务接口都要求登录并逐资源校验班级关系。`healthz` 只证明进程可访问；`readyz` 在 2 秒预算内检查 MySQL、迁移版本与 Qdrant，未配置基础平台或依赖故障返回 503，不调用付费网关。健康入口不接收查询参数，非法参数为 422；未知 API 仍按骨架语义返回 401，其他未知资源为 404。web 连接不上 API 时返回 503，不返回假健康。参数不合法导致启动失败时查看日志的 CONFIG_INVALID。不要将模板中的运行配置当作已有数据库或网关配置。
+免认证入口只有 GET `/health`、`/api/health`、`/api/healthz`、`/api/readyz`、`/api/openapi.json`；业务接口都要求登录并逐资源校验班级关系。`healthz` 只证明进程可访问；`readyz` 在 2 秒预算内检查 MySQL、迁移版本与 Qdrant，基础平台配置后不因 `KNOWLEDGE_ENABLED=false` 跳过 Qdrant，未配置基础平台、Qdrant 未配置或任一依赖故障返回 503，不调用付费网关。健康入口不接收查询参数，非法参数为 422；未知 API 仍按骨架语义返回 401，其他未知资源为 404。web 连接不上 API 时返回 503，不返回假健康。参数不合法导致启动失败时查看日志的 CONFIG_INVALID。不要将模板中的运行配置当作已有数据库或网关配置。
 
 ## 目录与分层
 
@@ -139,7 +140,7 @@ scripts/                             骨架检查、契约同步、回归与网�
 openspec/                           规约、活动变更及归档
 ```
 
-依赖方向为 transport → application → domain，平台能力通过装配注入。当前只有 web/api 两服务，后续业务变更再接 MySQL/Qdrant/worker，未导入课程平台业务代码。
+依赖方向为 transport → application → domain，平台能力通过装配注入。`platform` profile 已接入 MySQL/Qdrant、一次性迁移与 worker；默认 profile 仍只启动 web/api 骨架。
 
 ## 开发检查
 
