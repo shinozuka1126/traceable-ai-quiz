@@ -1,7 +1,7 @@
 # 项目报告 · 知序 · 智能组卷
 
 - 项目：知序 · 智能组卷——班级讲义驱动的可溯源组卷与练习系统
-- 成员与分工：徐高鹏（后端与规约——改动集中在 `backend/internal/quiz/`、`backend/migrations/`、`openspec/`、`scripts/`、`Makefile`）；徐旎（前端与交互——改动集中在 `frontend/src/features/quiz/`、`frontend/src/features/practice/`、`frontend/src/features/handouts/`、`frontend/src/features/classes/`，浏览器验收与视觉记录在 `docs/verification.md` 与 `reports/`）
+- 成员与分工（两人共用同一提交账号，git 作者名不区分个人，分工按改动目录与 reports/ 记录归属）：徐高鹏（后端与规约——改动集中在 `backend/internal/quiz/`、`backend/migrations/`、`openspec/`、`scripts/`、`Makefile`）；徐旎（前端与交互——改动集中在 `frontend/src/features/quiz/`、`frontend/src/features/practice/`、`frontend/src/features/handouts/`、`frontend/src/features/classes/`，浏览器验收与视觉记录在 `docs/verification.md` 与 `reports/`）
 - 仓库地址：https://github.com/xugaopeng0/traceable-ai-quiz
 - 演示视频下载地址：`（待填：百度网盘分享链接）`
 - 使用的 Harness：DeepSeek Harness（dsh），模型 `deepseek-flash`
