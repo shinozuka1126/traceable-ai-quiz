@@ -1,3 +1,7 @@
+## Purpose
+
+「handout-reading」定义班级成员在站内阅读讲义的边界：PDF 以原版式内嵌、TXT/MD 以安全文本呈现，Office 保持下载；阅读复用逐资源授权，失败按状态可辨识。
+
 ## ADDED Requirements
 
 ### Requirement: 从班级讲义列表进入阅读并返回
