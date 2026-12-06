@@ -25,6 +25,7 @@ import (
 	"traceable-ai-quiz/internal/quiz/plan"
 	"traceable-ai-quiz/internal/quiz/prompt"
 	"traceable-ai-quiz/internal/quiz/provenance"
+	"traceable-ai-quiz/internal/quiz/runner"
 	"traceable-ai-quiz/internal/quiz/sources"
 	"traceable-ai-quiz/internal/quiz/worker"
 )
@@ -48,6 +49,7 @@ type Handler struct {
 	annotations        *evalannotation.Store
 	items              *ItemStore
 	papers             *PaperStore
+	outcomes           *runner.Store
 	regenerator        *worker.Worker
 	promptVersion      string
 	modelConfigVersion string
@@ -60,8 +62,11 @@ type Handler struct {
 func (h *Handler) routes() map[string]http.Handler {
 	return map[string]http.Handler{
 		"GET /api/classes/{class_id}/quiz/items/{item_id}/sources/{source_id}":                     authz.Middleware(h.guard, false, "class_id", http.HandlerFunc(h.itemSource)),
+		"GET /api/classes/{class_id}/quiz/sources":                                                 authz.Middleware(h.guard, false, "class_id", http.HandlerFunc(h.listSources)),
 		"GET /api/classes/{class_id}/quiz/runs":                                                    authz.Middleware(h.guard, false, "class_id", http.HandlerFunc(h.listRuns)),
 		"POST /api/classes/{class_id}/quiz/runs":                                                   authz.Middleware(h.guard, true, "class_id", http.HandlerFunc(h.submitRun)),
+		"GET /api/classes/{class_id}/quiz/runs/{run_id}":                                           authz.Middleware(h.guard, false, "class_id", http.HandlerFunc(h.getRun)),
+		"POST /api/classes/{class_id}/quiz/runs/{run_id}/cancel":                                   authz.Middleware(h.guard, true, "class_id", http.HandlerFunc(h.cancelRun)),
 		"GET /api/classes/{class_id}/quiz/items/{item_id}":                                         authz.Middleware(h.guard, false, "class_id", http.HandlerFunc(h.getItem)),
 		"PATCH /api/classes/{class_id}/quiz/items/{item_id}":                                       authz.Middleware(h.guard, true, "class_id", http.HandlerFunc(h.patchItem)),
 		"POST /api/classes/{class_id}/quiz/items/{item_id}/review":                                 authz.Middleware(h.guard, true, "class_id", http.HandlerFunc(h.reviewItem)),
@@ -72,6 +77,7 @@ func (h *Handler) routes() map[string]http.Handler {
 		"GET /api/classes/{class_id}/quiz/papers":                                                  authz.Middleware(h.guard, false, "class_id", http.HandlerFunc(h.listPapers)),
 		"GET /api/classes/{class_id}/quiz/papers/{paper_id}":                                       authz.Middleware(h.guard, false, "class_id", http.HandlerFunc(h.getPaper)),
 		"POST /api/classes/{class_id}/quiz/papers/{paper_id}/publish":                              authz.Middleware(h.guard, true, "class_id", http.HandlerFunc(h.publishPaper)),
+		"POST /api/classes/{class_id}/quiz/papers/{paper_id}/regenerate":                           authz.Middleware(h.guard, true, "class_id", http.HandlerFunc(h.regeneratePaper)),
 		"GET /api/classes/{class_id}/quiz/papers/{paper_id}/export":                                authz.Middleware(h.guard, false, "class_id", http.HandlerFunc(h.exportPaper)),
 		"POST /api/classes/{class_id}/quiz/papers/{paper_id}/items/{item_id}/regenerate":           authz.Middleware(h.guard, true, "class_id", http.HandlerFunc(h.regenerateItem)),
 		"POST /api/classes/{class_id}/quiz/papers/{paper_id}/items/{item_id}/replacement-previews": authz.Middleware(h.guard, true, "class_id", http.HandlerFunc(h.previewReplacement)),
@@ -113,6 +119,7 @@ type Options struct {
 	Annotations        *evalannotation.Store
 	Items              *ItemStore
 	Papers             *PaperStore
+	Outcomes           *runner.Store
 	Regenerator        *worker.Worker
 	PromptVersion      string
 	ModelConfigVersion string
@@ -132,6 +139,7 @@ func New(platform authz.Platform, options Options) *Handler {
 		annotations:        options.Annotations,
 		items:              options.Items,
 		papers:             options.Papers,
+		outcomes:           options.Outcomes,
 		regenerator:        options.Regenerator,
 		promptVersion:      orDefault(options.PromptVersion, prompt.DefaultGenerationVersion),
 		modelConfigVersion: orDefault(options.ModelConfigVersion, defaultModelConfigVersion),

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/client'
 import {
   quiz, runStatusLabel,
-  type GenerationRequest, type ItemDetail, type PaperDetail, type RunSummary,
+  type GenerationRequest, type ItemDetail, type PaperDetail, type RunDetail, type RunSummary,
+  type SourceSummary,
 } from '../../api/quiz'
 import { Empty, Failure, Loading } from '../../components/States'
 import { ReplacementDialog } from './ReplacementDialog'
@@ -39,6 +40,9 @@ export function QuizWorkbench({ classID, handouts, canEdit }: Props) {
   const [paper, setPaper] = useState<PaperDetail | null>(null)
   const [items, setItems] = useState<ItemDetail[]>([])
   const [pickedItem, setPickedItem] = useState<ItemDetail | null>(null)
+  const [runDetail, setRunDetail] = useState<RunDetail | null>(null)
+  const [sources, setSources] = useState<SourceSummary[] | null>(null)
+  const [sourcesError, setSourcesError] = useState<string | null>(null)
 
   const [focusInput, setFocusInput] = useState('')
   const [focusTouched, setFocusTouched] = useState(false)
@@ -58,6 +62,27 @@ export function QuizWorkbench({ classID, handouts, canEdit }: Props) {
   const [handoutID, setHandoutID] = useState<string>(handouts[0]?.id ?? '')
 
   const pollRef = useRef<number | undefined>(undefined)
+
+  // 选材列表只来自服务端的已发布讲义；失败时退回班级讲义列表并明确提示。
+  useEffect(() => {
+    let alive = true
+    quiz.sources(classID)
+      .then(list => { if (alive) { setSources(list.items); setSourcesError(null) } })
+      .catch(cause => {
+        if (alive) setSourcesError(cause instanceof ApiError ? cause.message : '选材列表加载失败，请刷新页面重试')
+      })
+    return () => { alive = false }
+  }, [classID])
+
+  const handoutOptions: { id: string; title: string; locatorTypes?: string[]; maxOrdinal?: number }[] =
+    sources ? sources.map(item => ({
+      id: item.handout_id, title: item.title, locatorTypes: item.locator_types, maxOrdinal: item.max_ordinal,
+    })) : handouts.map(item => ({ id: item.id, title: item.title }))
+
+  useEffect(() => {
+    if (handoutOptions.length === 0) return
+    if (!handoutOptions.some(option => option.id === handoutID)) setHandoutID(handoutOptions[0].id)
+  }, [handoutOptions, handoutID])
 
   const loadRuns = useCallback(async () => {
     try {
@@ -132,13 +157,18 @@ export function QuizWorkbench({ classID, handouts, canEdit }: Props) {
     const sequence = ++paperSequence.current
     setNotice(null)
     setPaper(null)
+    setRunDetail(null)
     setPickedItem(null)
     setTarget(null)
     setCoverageState('ready')
-    if (!run.paper_id) { setPaperState('idle'); return }
     setPaperState('loading')
     try {
-      const detail = await quiz.paper(classID, run.paper_id)
+      const info = await quiz.run(classID, run.id)
+      if (sequence !== paperSequence.current) return
+      setRunDetail(info)
+      const detail = run.paper_id ? await quiz.paper(classID, run.paper_id) : null
+      if (sequence !== paperSequence.current) return
+      if (!detail) { setPaperState('idle'); return }
       const loaded = await Promise.all(detail.items.map(ref => quiz.item(classID, ref.item_id)))
       if (sequence !== paperSequence.current) return
       setPaper(detail)
@@ -147,7 +177,7 @@ export function QuizWorkbench({ classID, handouts, canEdit }: Props) {
     } catch (cause) {
       if (sequence !== paperSequence.current) return
       setPaperState('error')
-      setNotice(cause instanceof ApiError ? cause.message : '无法读取试卷，请检查网络连接')
+      setNotice(cause instanceof ApiError ? cause.message : '无法读取任务或试卷，请检查网络连接')
     }
   }
 
@@ -188,6 +218,41 @@ export function QuizWorkbench({ classID, handouts, canEdit }: Props) {
     }
   }
 
+  // 取消只改变任务状态；已接受草稿保留，因此不需要二次确认题量。
+  const cancelSelectedRun = async () => {
+    if (!selectedRun) return
+    if (!window.confirm(`确认取消「${selectedRun.title}」？已生成的草稿会保留。`)) return
+    setBusy(true); setNotice(null)
+    try {
+      const updated = await quiz.cancelRun(classID, selectedRun.id)
+      setRunDetail(updated)
+      setSelectedRun(previous => previous ? { ...previous, status: updated.status } : previous)
+      setNotice('任务已取消，已接受草稿保留')
+      await loadRuns()
+    } catch (cause) {
+      setNotice(messageOf(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // 整卷重生成创建新任务与新草稿卷，旧卷及其审核记录保持不变。
+  const regenerateWholePaper = async () => {
+    if (!paper) return
+    if (!window.confirm(`将按当前参数创建新的草稿卷，旧卷「${paper.title}」保持不变。继续？`)) return
+    setBusy(true); setNotice(null)
+    try {
+      const created = await quiz.regeneratePaper(classID, paper.id,
+        { expected_version: paper.version, reason: '教师整卷重生成' }, crypto.randomUUID())
+      setNotice(`已创建整卷重生成任务：${created.run_id}`)
+      await loadRuns()
+    } catch (cause) {
+      setNotice(messageOf(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="quiz">
       <nav className="workbench-nav" aria-label="组卷工作区">
@@ -200,10 +265,11 @@ export function QuizWorkbench({ classID, handouts, canEdit }: Props) {
           <label>标题<input value={title} onChange={e => setTitle(e.target.value)} maxLength={100} /></label>
           <label>讲义
             <select value={handoutID} onChange={e => setHandoutID(e.target.value)}>
-              {handouts.length === 0 && <option value="">（暂无已发布讲义）</option>}
-              {handouts.map(handout => <option key={handout.id} value={handout.id}>{handout.title}</option>)}
+              {handoutOptions.length === 0 && <option value="">（暂无已发布讲义）</option>}
+              {handoutOptions.map(option => <option key={option.id} value={option.id}>{option.title}</option>)}
             </select>
           </label>
+          {sourcesError && <p className="meta warn">选材列表加载失败，暂用班级讲义列表：{sourcesError}</p>}
           <label>本次重点（选填）
             <textarea value={focusInput} onChange={e => setFocusInput(e.target.value)} onBlur={() => setFocusTouched(true)}
               aria-invalid={focusTouched && Boolean(focusError)} aria-describedby="focus-help"
@@ -267,6 +333,28 @@ export function QuizWorkbench({ classID, handouts, canEdit }: Props) {
       </aside>
       <div className="paper-reader">
         <button type="button" className="task-back" onClick={() => setMobileList(true)}>← 返回任务列表</button>
+        {runDetail && (
+          <section className="run-detail" aria-label="任务详情">
+            <header className="quiz-list-head">
+              <h2>任务详情</h2>
+              {canEdit && (runDetail.status === 'queued' || runDetail.status === 'running') &&
+                <button type="button" className="danger" disabled={busy} onClick={() => void cancelSelectedRun()}>取消任务</button>}
+            </header>
+            <p className="meta">
+              {runStatusLabel[runDetail.status]} · 已结算 {runDetail.settled_slots}/{runDetail.requested_count}
+              {' · '}自检通过 {runDetail.accepted_count} · 拒绝尝试 {runDetail.rejected_attempts}
+            </p>
+            {runDetail.error_code && <p className="meta warn">失败原因：{runDetail.error_code}</p>}
+            <p className="meta">
+              提示词 {runDetail.prompt_version} · 模型配置 {runDetail.model_config_version}
+              {' · '}创建 {runDate(runDetail.created_at)}
+              {runDetail.started_at ? ` · 开始 ${runDate(runDetail.started_at)}` : ''}
+              {runDetail.finished_at ? ` · 结束 ${runDate(runDetail.finished_at)}` : ''}
+            </p>
+            {Boolean(runDetail.parameters?.focus_points?.length) &&
+              <p className="meta">本次重点：{runDetail.parameters.focus_points?.join('、')}</p>}
+          </section>
+        )}
         {paperState === 'error' && selectedRun ? <Failure message={notice ?? '无法读取试卷'} onRetry={() => void openRun(selectedRun)} /> :
           paperState === 'loading' ? <Loading label="正在读取试卷与题目…" /> :
           !paper && <Empty>{selectedRun ? '该任务尚无可查看的试卷。' : '选择一个组卷任务，查看本次生成的题目。'}</Empty>}
@@ -278,18 +366,22 @@ export function QuizWorkbench({ classID, handouts, canEdit }: Props) {
               {paper.status === 'published' ? '已发布' : '草稿'} · 版本 {paper.version} · {paper.items.length} 题
             </span>
             {paper.status === 'draft' ? (
-              <button
-                type="button"
-                className="primary"
-                disabled={!canEdit}
-                onClick={() => void publishPaper()}
-              >发布</button>
+              <div className="row">
+                {canEdit && <button type="button" disabled={busy} onClick={() => void regenerateWholePaper()}>整卷重生成</button>}
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={!canEdit}
+                  onClick={() => void publishPaper()}
+                >发布</button>
+              </div>
             ) : (
-              <span className="row">
+              <div className="row">
+                {canEdit && <button type="button" disabled={busy} onClick={() => void regenerateWholePaper()}>整卷重生成</button>}
                 <a href={quiz.exportURL(classID, paper.id, 'json', 'student')}>学生版 JSON</a>
                 <a href={quiz.exportURL(classID, paper.id, 'markdown', 'student')}>学生版 Markdown</a>
                 <a href={quiz.exportURL(classID, paper.id, 'json', 'teacher')}>教师版 JSON</a>
-              </span>
+              </div>
             )}
           </header>
           {coverageState === 'loading' && <Loading label="正在更新覆盖统计…" />}

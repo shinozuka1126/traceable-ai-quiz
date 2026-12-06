@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"sort"
 	"strings"
+	"time"
 )
 
 // NotFound 表示引用的讲义不存在、未发布或不属于该班级；传输层映射 404。
@@ -80,6 +81,80 @@ func (s *Store) Handouts(ctx context.Context, classID string, handoutIDs []strin
 		out[info.HandoutID] = info
 	}
 	return out, rows.Err()
+}
+
+// Listed 是工作台选材列表的一项：只包含已发布且有活动代次的讲义。
+type Listed struct {
+	HandoutID    string
+	Title        string
+	Filename     string
+	GenerationID string
+	MaxOrdinal   int
+	UploadedAt   time.Time
+}
+
+// ListCursor 是选材列表的稳定游标：按 (uploaded_at, id) 降序。
+type ListCursor struct {
+	UploadedAt time.Time
+	ID         string
+}
+
+// ListPage 是一页可选材讲义。
+type ListPage struct {
+	Items []Listed
+	Next  *ListCursor
+}
+
+// List 列出本班已发布且可用的讲义摘要。handoutID 非空时只返回该份讲义。
+// 排序固定为 uploaded_at DESC,id DESC，游标同时携带两个排序键。
+func (s *Store) List(ctx context.Context, classID, handoutID string, limit int, cursor *ListCursor) (ListPage, error) {
+	if limit < 1 || limit > 100 {
+		return ListPage{}, invalid("limit", "页大小须为 1–100")
+	}
+	query := `SELECT h.id,h.title,h.filename,d.active_generation_id,COALESCE(MAX(k.ordinal),0),h.uploaded_at
+		FROM handouts h
+		JOIN knowledge_documents d ON d.handout_id=h.id AND d.class_id=h.class_id
+		JOIN knowledge_generations g ON g.id=d.active_generation_id AND g.status='ready'
+		JOIN knowledge_profiles p ON p.id=g.profile_id AND p.active=1
+		LEFT JOIN knowledge_chunks k ON k.generation_id=g.id AND k.class_id=h.class_id
+		WHERE h.class_id=?`
+	args := []any{classID}
+	if handoutID != "" {
+		query += ` AND h.id=?`
+		args = append(args, handoutID)
+	}
+	if cursor != nil {
+		query += ` AND (h.uploaded_at<? OR (h.uploaded_at=? AND h.id<?))`
+		args = append(args, cursor.UploadedAt, cursor.UploadedAt, cursor.ID)
+	}
+	query += ` GROUP BY h.id,h.title,h.filename,d.active_generation_id,h.uploaded_at
+		ORDER BY h.uploaded_at DESC,h.id DESC LIMIT ?`
+	args = append(args, limit+1)
+
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return ListPage{}, err
+	}
+	defer rows.Close()
+	items := []Listed{}
+	for rows.Next() {
+		var item Listed
+		if err = rows.Scan(&item.HandoutID, &item.Title, &item.Filename, &item.GenerationID,
+			&item.MaxOrdinal, &item.UploadedAt); err != nil {
+			return ListPage{}, err
+		}
+		items = append(items, item)
+	}
+	if err = rows.Err(); err != nil {
+		return ListPage{}, err
+	}
+	page := ListPage{Items: items}
+	if len(items) > limit {
+		page.Items = items[:limit]
+		last := page.Items[len(page.Items)-1]
+		page.Next = &ListCursor{UploadedAt: last.UploadedAt, ID: last.HandoutID}
+	}
+	return page, nil
 }
 
 // Validate 校验计划引用的讲义都存在、可发布且定位类型受支持。

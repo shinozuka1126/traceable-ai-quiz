@@ -297,6 +297,7 @@ func startPlatform(ctx context.Context, cfg config.Config, log *slog.Logger) ([]
 		Eval:        quizhttp.NewEvalStore(db),
 		Items:       quizhttp.NewItemStore(db),
 		Papers:      quizhttp.NewPaperStore(db),
+		Outcomes:    runner.NewStore(db),
 		Regenerator: quizRegenerator(db),
 		Campaign:    quizCampaign(db, app),
 		Importer:    evalimport.NewStore(db),

@@ -59,12 +59,7 @@ func loadContract(t *testing.T) openAPIDoc {
 // plannedOperations 是已写入契约、尚未实现的操作（任务 1.5 的契约先行）。
 // 某操作实现落地后必须从这里删除，并同步下面的 implemented 数量断言；
 // 清单与契约不一致、或清单里的操作已被实现，都会让测试失败。
-var plannedOperations = map[string]bool{
-	"GET /api/classes/{class_id}/quiz/sources":                       true,
-	"GET /api/classes/{class_id}/quiz/runs/{run_id}":                 true,
-	"POST /api/classes/{class_id}/quiz/runs/{run_id}/cancel":         true,
-	"POST /api/classes/{class_id}/quiz/papers/{paper_id}/regenerate": true,
-}
+var plannedOperations = map[string]bool{}
 
 // 任务 3.1：实现与契约的操作集合必须双向一致；契约可以先行声明尚未实现的操作，
 // 但必须显式登记在 plannedOperations 中，实现后从清单移除。
@@ -119,10 +114,10 @@ func TestOpenAPIMatchesRoutes(t *testing.T) {
 	if len(missing) > 0 || len(extra) > 0 || len(stale) > 0 {
 		t.Fatalf("契约与路由不一致\n  实现有而文档缺: %v\n  文档有而实现无且未登记: %v\n  已实现或已废弃但仍留在清单: %v", missing, extra, stale)
 	}
-	if len(implemented) != 69 {
+	if len(implemented) != 73 {
 		t.Fatalf("操作数量变化时应同步更新本断言：实际 %d 个", len(implemented))
 	}
-	if len(plannedOperations) != 4 {
+	if len(plannedOperations) != 0 {
 		t.Fatalf("计划操作数量变化时应同步更新本断言：实际 %d 个", len(plannedOperations))
 	}
 }

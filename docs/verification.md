@@ -3048,3 +3048,53 @@ docker run --rm --network traceable-ai-quiz_default -v "$PWD/backend:/src" -w /s
 - `.gitignore`：忽略本地 npm 缓存 `.npm-cache/`。
 
 **结论**：除依赖扫描与真实模型质量两类外部依赖外，本机可复现的工程门禁、真实数据库集成、知识库/SSE 与浏览器回归均通过；上述阻断项不得在答辩或文档中写成通过。
+## 2026-12-06 补齐 4 个组卷控制端点（xk 主线）
+
+背景：`legacyapp/openapi_test.go` 的 `plannedOperations` 里还剩 4 个“契约已声明、代码未实现”的端点，正好覆盖 xk 负责的选材、任务编排、取消与整卷重生成。本轮全部实现，`plannedOperations` 4 → 0，已实现操作 69 → 73。
+
+### 1. 实现范围
+
+- `GET /api/classes/{class_id}/quiz/sources`：新增 `sources.Store.List`，只返回“已发布 + 活动嵌入代次 + ready”的讲义摘要，支持 `handout_id`、`cursor`、`limit`，未知查询参数 422；`locator_types` 按扩展名映射为 `all/pdf_page/ppt_slide/word_paragraph/txt_line`，返回 `generation_id`、`max_ordinal` 与 `updated_at`。
+- `GET /api/classes/{class_id}/quiz/runs/{run_id}`：扩展 `plan.LoadRun` 读取 `error_code`、`created_at`、`started_at`、`finished_at`，返回冻结 `parameters`、计数、模式与时间线；评测任务、跨班任务均按 404 处理。
+- `POST /api/classes/{class_id}/quiz/runs/{run_id}/cancel`：调用既有 `runner.Store.Cancel`，幂等；已终结任务返回当前状态，迟到的生成结果不再写入，已接受草稿保留，`quiz_jobs` 同步取消。
+- `POST /api/classes/{class_id}/quiz/papers/{paper_id}/regenerate`：读取旧题卷最近一次 `generation_runs` 的冻结参数，重新校验来源、重点与约束后，以独立幂等操作 `regenerate_paper` 创建新任务与新草稿卷；`expected_version` 不符返回 409 `PAPER_LOCKED`，已发布旧卷保持原快照。
+- 工作台前端接入：选材下拉改用 `/quiz/sources`（失败时回退班级讲义并明确提示）、任务详情区、取消按钮、整卷重生成按钮；新增 `npm run test:quiz-controls` 与 `scripts/quiz-controls-browser.mjs`。
+
+### 2. 后端测试
+
+- 新增 7 个集成用例（`backend/internal/quiz/httpapi/controls_test.go`）：选材列表只含已发布讲义、按班级隔离；任务详情冻结参数与时间线；评测/跨班任务 404；取消幂等并同步 `quiz_jobs`；整卷重生成创建新任务/新草稿并支持同键重放；已发布旧卷保持不变。
+- 定点运行：
+  `go test -count=1 ./internal/quiz/httpapi -run 'TestListSources|TestGetRun|TestCancelRun|TestRegenerate'`
+  全部 PASS；既有逐题重生成 4 个用例同时 PASS。
+- 全量真实库（隔离库 `teaching_test` + Compose 内 Qdrant）：
+  `go test -p 1 -count=1 ./... && go vet ./...` **exit 0**（`tmp/acceptance-20261206/dbtests-controls.log`）。
+  关键包耗时：legacyapp 338.2s、httpapi 475.9s、migrations 87.2s、attempts 76.2s、runner 70.7s、jobs 65.8s、sources 53.3s、worker 40.7s；`go vet` 同轮通过。
+- 契约：
+  `TestOpenAPIMatchesRoutes` 断言 `implemented=73`、`plannedOperations=0` 通过；`npm run api:check` 输出“契约副本一致（3 个文件）”；`npm run spec:validate` 14 passed / 0 failed。
+- 门禁：`npm run check` **exit 0**（`tmp/acceptance-20261206/check-final-controls.log`），含容器内 Go test/vet、前端 `tsc --noEmit && vite build`（45 modules）、隔离骨架验收。
+
+### 3. 真实栈冒烟
+
+`tmp/acceptance-20261206/controls-smoke.mjs` 在 Compose 栈上创建隔离教师/班级、上传讲义并索引，随后：
+
+```text
+PASS 选材列表返回已发布讲义 | locator_types=["all","txt_line"] max_ordinal=1
+PASS 提交组卷 | 202
+PASS 任务详情 | 200，parameters.sources 与时间线可读
+PASS 取消任务 | 200 cancelled；再次取消仍 200 cancelled
+PASS 整卷重生成 | 202，旧 paper_id 与新 paper_id 不同
+PASS 新任务可读 | 参数快照一致
+RESULT PASS
+```
+
+### 4. 浏览器回归
+
+- `npm run test:quiz-controls`（Edge，375/768/1440 px）：**5/5 PASS**——选材列表来自 `/quiz/sources`、任务详情显示状态/计数/重点、取消调用端点并刷新、整卷重生成携带 `expected_version` 与幂等键、三档无水平溢出（`tmp/acceptance-20261206/quiz-controls-browser-final.log`）。
+- 既有 `scripts/focus-workbench-browser.mjs` 三档仍 PASS（同步补充了新端点的接口替身与 Edge 通道支持）。
+
+### 5. 未覆盖
+
+- 真实课程网关生成后的整卷重生成题目内容、审核与发布未端到端执行；本轮验证的是端点、任务/草稿创建与旧卷不变，不代表生成质量。
+- `GET /quiz/sources` 仅验证已发布/活动代次的过滤与分页参数，未覆盖极端大列表的性能。
+
+**结论**：xk 主线遗留的 4 个契约端点已实现并通过后端集成、真实栈冒烟与三档浏览器回归；`plannedOperations` 清零。真实模型质量仍是独立阻断项，见上文。

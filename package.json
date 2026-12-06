@@ -12,6 +12,7 @@
     "security:test": "node --test scripts/go-security.test.mjs",
     "test:skeleton": "node scripts/skeleton-smoke.mjs",
     "test:browser": "node scripts/browser-smoke.mjs",
+    "test:quiz-controls": "node scripts/quiz-controls-browser.mjs",
     "test:sse": "node scripts/task14-sse-probe.mjs",
     "eval:quick:real": "node scripts/quick-set-real.mjs && node scripts/quick-gate-real.mjs",
     "eval:annotation:e2e": "node scripts/eval-annotation-e2e.mjs",

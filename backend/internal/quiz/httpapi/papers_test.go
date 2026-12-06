@@ -15,6 +15,7 @@ import (
 	"traceable-ai-quiz/internal/quiz/plan"
 	"traceable-ai-quiz/internal/quiz/prompt"
 	"traceable-ai-quiz/internal/quiz/provenance"
+	"traceable-ai-quiz/internal/quiz/runner"
 	"traceable-ai-quiz/internal/quiz/sources"
 	"traceable-ai-quiz/migrations"
 )
@@ -118,7 +119,7 @@ func papersDB(t *testing.T, requested int) (*Handler, context.Context, *sql.DB) 
 		Origin: "http://example.test", Sources: provenance.NewStore(db), Runs: plan.NewStore(db),
 		Catalog: sources.NewStore(db), Prompts: promptStore,
 		Eval: NewEvalStore(db), Annotations: evalannotation.NewStore(db),
-		Items: NewItemStore(db), Papers: NewPaperStore(db),
+		Items: NewItemStore(db), Papers: NewPaperStore(db), Outcomes: runner.NewStore(db),
 	})
 	return handler, ctx, db
 }

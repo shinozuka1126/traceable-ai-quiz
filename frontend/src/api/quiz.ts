@@ -17,6 +17,38 @@ export type RunSummary = {
 
 export type RunList = { items: RunSummary[]; next_cursor: string | null }
 
+// RunDetail 是任务详情：冻结参数、计数、提示词/模型版本与时间线。
+export type RunDetail = {
+  id: string
+  class_id: string
+  paper_id: string | null
+  mode: 'production' | 'evaluation'
+  status: RunStatus
+  parameters: GenerationRequest
+  requested_count: number
+  settled_slots: number
+  accepted_count: number
+  rejected_attempts: number
+  prompt_version: string
+  model_config_version: string
+  error_code: string | null
+  created_at: string
+  started_at: string | null
+  finished_at: string | null
+}
+
+// SourceSummary 是可选材讲义：只包含已发布且有活动代次的讲义。
+export type SourceSummary = {
+  handout_id: string
+  title: string
+  generation_id: string
+  locator_types: string[]
+  max_ordinal: number
+  updated_at: string
+}
+
+export type SourceList = { items: SourceSummary[]; next_cursor: string | null }
+
 export type TypeCounts = { single_choice: number; true_false: number; fill_blank: number }
 export type DifficultyCounts = { easy: number; medium: number; hard: number }
 
@@ -115,6 +147,18 @@ export const quiz = {
       method: 'POST', body: JSON.stringify(body),
     }),
   runs: (classID: string) => request<RunList>(`/classes/${encodeURIComponent(classID)}/quiz/runs`),
+  run: (classID: string, runID: string) =>
+    request<RunDetail>(`/classes/${encodeURIComponent(classID)}/quiz/runs/${encodeURIComponent(runID)}`),
+  cancelRun: (classID: string, runID: string) =>
+    request<RunDetail>(`/classes/${encodeURIComponent(classID)}/quiz/runs/${encodeURIComponent(runID)}/cancel`, { method: 'POST' }),
+  sources: (classID: string) =>
+    request<SourceList>(`/classes/${encodeURIComponent(classID)}/quiz/sources`),
+  regeneratePaper: (classID: string, paperID: string,
+    body: { expected_version: number; reason?: string }, idempotencyKey: string) =>
+    request<{ run_id: string; paper_id: string; status: RunStatus }>(
+      `/classes/${encodeURIComponent(classID)}/quiz/papers/${encodeURIComponent(paperID)}/regenerate`,
+      { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify(body) },
+    ),
   submitRun: (classID: string, body: GenerationRequest, idempotencyKey: string) =>
     request<{ run_id: string; paper_id: string; status: RunStatus }>(`/classes/${encodeURIComponent(classID)}/quiz/runs`, {
       method: 'POST',

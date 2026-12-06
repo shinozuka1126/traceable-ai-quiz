@@ -62,6 +62,10 @@ type Run struct {
 	SourceSnapshotJSON json.RawMessage
 	PromptVersion      string
 	ModelConfigVersion string
+	ErrorCode          string
+	CreatedAt          time.Time
+	StartedAt          sql.NullTime
+	FinishedAt         sql.NullTime
 	Slots              []Slot
 }
 
@@ -227,6 +231,8 @@ type SubmitInput struct {
 	SourceSnapshotJSON json.RawMessage
 	PromptVersion      string
 	ModelConfigVersion string
+	// Operation 区分普通提交与整卷重生成；空值按 submit_run 处理。
+	Operation string
 	// Mode 区分正式产出与评测实验；空值按 production 处理。
 	Mode  string
 	Slots []Slot
@@ -260,6 +266,10 @@ func (s *Store) Submit(ctx context.Context, in SubmitInput) (SubmitResult, error
 	if in.IdempotencyKey == "" || len(in.IdempotencyKey) > 128 {
 		return SubmitResult{}, invalid("Idempotency-Key", "幂等键须为 1–128 个字符")
 	}
+	operation := in.Operation
+	if operation == "" {
+		operation = "submit_run"
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return SubmitResult{}, err
@@ -279,8 +289,8 @@ func (s *Store) Submit(ctx context.Context, in SubmitInput) (SubmitResult, error
 	var recordedHash string
 	var resultJSON []byte
 	err = tx.QueryRowContext(ctx, `SELECT request_hash,COALESCE(result_json,'null')
-		FROM request_idempotency WHERE class_id=? AND actor_id=? AND operation='submit_run' AND idempotency_key=?`,
-		in.ClassID, in.ActorID, in.IdempotencyKey).Scan(&recordedHash, &resultJSON)
+		FROM request_idempotency WHERE class_id=? AND actor_id=? AND operation=? AND idempotency_key=?`,
+		in.ClassID, in.ActorID, operation, in.IdempotencyKey).Scan(&recordedHash, &resultJSON)
 	switch {
 	case err == nil:
 		if recordedHash != in.RequestHash {
@@ -339,8 +349,8 @@ func (s *Store) Submit(ctx context.Context, in SubmitInput) (SubmitResult, error
 	}
 	if _, err = tx.ExecContext(ctx, `INSERT INTO request_idempotency(
 		class_id,actor_id,operation,idempotency_key,request_hash,status_code,result_json,business_id)
-		VALUES(?,?,'submit_run',?,?,202,?,?)`,
-		in.ClassID, in.ActorID, in.IdempotencyKey, in.RequestHash, string(encoded), runID); err != nil {
+		VALUES(?,?,?,?,?,202,?,?)`,
+		in.ClassID, in.ActorID, operation, in.IdempotencyKey, in.RequestHash, string(encoded), runID); err != nil {
 		return SubmitResult{}, err
 	}
 	if err = tx.Commit(); err != nil {
@@ -395,15 +405,17 @@ func (s *Store) MarkRunning(ctx context.Context, classID, runID string, now time
 // LoadRun 读取任务及其题位，按序号升序。跨班或不存在的任务返回 ErrRunNotFound。
 func (s *Store) LoadRun(ctx context.Context, classID, runID string) (Run, error) {
 	var run Run
-	err := s.db.QueryRowContext(ctx, `SELECT r.id,r.class_id,r.created_by,COALESCE(r.paper_id,''),p.title,
+	err := s.db.QueryRowContext(ctx, `SELECT r.id,r.class_id,r.created_by,COALESCE(r.paper_id,''),COALESCE(p.title,''),
 			r.status,r.mode,r.requested_count,r.settled_slots,r.accepted_count,r.rejected_attempts,
-			r.parameters_json,r.source_snapshot_json,r.prompt_version,r.model_config_version
+			r.parameters_json,r.source_snapshot_json,r.prompt_version,r.model_config_version,
+			r.error_code,r.created_at,r.started_at,r.finished_at
 		FROM generation_runs r
 		LEFT JOIN question_papers p ON p.id=r.paper_id AND p.class_id=r.class_id
 		WHERE r.id=? AND r.class_id=?`, runID, classID).
 		Scan(&run.ID, &run.ClassID, &run.CreatedBy, &run.PaperID, &run.Title, &run.Status, &run.Mode,
 			&run.RequestedCount, &run.SettledSlots, &run.AcceptedCount, &run.RejectedAttempts,
-			&run.ParametersJSON, &run.SourceSnapshotJSON, &run.PromptVersion, &run.ModelConfigVersion)
+			&run.ParametersJSON, &run.SourceSnapshotJSON, &run.PromptVersion, &run.ModelConfigVersion,
+			&run.ErrorCode, &run.CreatedAt, &run.StartedAt, &run.FinishedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Run{}, ErrRunNotFound
 	}

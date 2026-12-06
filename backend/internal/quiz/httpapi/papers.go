@@ -121,6 +121,31 @@ func (s *PaperStore) LoadPaper(ctx context.Context, classID, paperID string) (pa
 	return detail, nil
 }
 
+// SourceRun 是题卷首次生成时的任务参数快照，整卷重生成据此复刻同一组选材与配额。
+type paperSourceRun struct {
+	RunID              string
+	ParametersJSON     json.RawMessage
+	SourceSnapshotJSON json.RawMessage
+	PromptVersion      string
+	ModelConfigVersion string
+	Mode               string
+}
+
+// LoadSourceRun 返回题卷对应的最近一次生成任务。题卷不存在或没有任务时返回 errPaperNotFound。
+func (s *PaperStore) LoadSourceRun(ctx context.Context, classID, paperID string) (paperSourceRun, error) {
+	var run paperSourceRun
+	err := s.db.QueryRowContext(ctx, `SELECT id,parameters_json,source_snapshot_json,prompt_version,model_config_version,mode
+		FROM generation_runs WHERE class_id=? AND paper_id=? ORDER BY created_at DESC,id DESC LIMIT 1`, classID, paperID).
+		Scan(&run.RunID, &run.ParametersJSON, &run.SourceSnapshotJSON, &run.PromptVersion, &run.ModelConfigVersion, &run.Mode)
+	if errors.Is(err, sql.ErrNoRows) {
+		return paperSourceRun{}, errPaperNotFound
+	}
+	if err != nil {
+		return paperSourceRun{}, err
+	}
+	return run, nil
+}
+
 // paperValidity 汇总题目来源有效性：任一题失效即 stale。
 func paperValidity(items []paperItem) string {
 	for _, item := range items {
