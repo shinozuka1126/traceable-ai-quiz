@@ -82,7 +82,7 @@ openspec/                       规划和验收依据
 
 ### D8 运行与安全
 
-沿用 web/nginx → api 与独立 worker → MySQL/Qdrant/课程网关的 Compose 拓扑，骨架入口 localhost:18080（端口可配置），后续完整拓扑入口沿用 .env，数据库和 Qdrant 仅内部网络。配置提供模板；实际网关配置只由服务端读取。Cookie 写请求校验 Origin；已有 Bearer 供脚本使用，浏览器不把网关凭证存储到 localStorage。
+沿用 web/nginx → api 与独立 worker → MySQL/Qdrant/课程网关的 Compose 拓扑，骨架入口 localhost:18080（端口可配置），后续完整拓扑入口沿用 .env，数据库和 Qdrant 仅内部网络。一次性迁移在 MySQL 与 Qdrant 均健康后执行，api/worker 等待迁移成功，web 最后启动；`KNOWLEDGE_ENABLED` 只控制知识库路由与 worker，不改变就绪探针：基础平台配置后 readyz 始终检查 MySQL、迁移版本与 Qdrant。配置提供模板；实际网关配置只由服务端读取。Cookie 写请求校验 Origin；已有 Bearer 供脚本使用，浏览器不把网关凭证存储到 localStorage。
 
 正常日志只含请求号、资源 ID、状态、耗时和错误码；候选原始输出放受限存储，默认保留 7 天后清理，审核/自检记录在课程验收期保留。公开仓库只提交脱敏且有权公开的合成评测样本；私有讲义、完整原始响应、真实学生数据不提交。模型输出及讲义片段按文本渲染，Markdown 禁止原始 HTML 和 javascript 链接。
 

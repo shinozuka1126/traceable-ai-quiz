@@ -22,7 +22,9 @@ npm run spec:validate
 
 OpenSpec 四份规划工件齐全只表示可进入实施，不表示功能实现。当前变更仍放在 changes 中；不要提前归档或把全部增量规约同步成已交付主规约。
 
-骨架单独使用 bootstrap-project-skeleton 变更实施与归档；长期业务变更 define-traceable-quiz-platform 保持活动。当前 1.1 目录骨架、1.2 上游审查、1.3 基础平台受控适配与 1.4 五服务部署/探针已完成；1.3 的真实 MySQL 迁移、登录/班级/讲义、知识库/SSE、前端、契约与漏洞复扫证据见 docs/verification.md，1.4 的 Compose 启动、依赖等待、healthz/readyz、停机与 nginx SSE 证据见同文件任务 1.4 节。其余任务保持未完成；真实课程网关、Office/PDF 容器格式与后续业务仍不得以本轮门禁代替。
+骨架单独使用 bootstrap-project-skeleton 变更实施与归档；长期业务变更 define-traceable-quiz-platform 保持活动。当前 1.1 目录骨架、1.2 上游审查、1.3 基础平台受控适配与 1.4 五服务部署/探针已完成；1.3 的真实 MySQL 迁移、登录/班级/讲义、知识库/SSE、前端、契约与漏洞复扫证据见 docs/verification.md，1.4 的 Compose 启动、依赖等待、healthz/readyz、停机与 nginx SSE 证据见同文件任务 1.4 节。2026-11-23 对 1.4 复验时修正了就绪契约与迁移依赖：基础平台配置后 readyz 始终检查 Qdrant（不因 `KNOWLEDGE_ENABLED=false` 跳过），migrate 在 MySQL 与 Qdrant 均健康后执行；实现、规约、文档与测试已同步并在隔离 Compose 环境重新验证。其余任务保持未完成；真实课程网关、Office/PDF 容器格式与后续业务仍不得以本轮门禁代替。
+
+2026-12-04 补充：1.5 的契约与门禁部分已完成（Candidate/QualityReport JSON Schema、20 条路径 23 个操作的组卷与评测端点契约、`plannedOperations` 门禁），但**不勾选**——运行时四类失败场景必须等路由实现后验收。1.6 的组卷核心表迁移已完成并勾选（`004_quiz_core.sql`，9 张表，真实 MySQL 8.4 下 9/9 测试通过）。证据见 `docs/verification.md` 的 2026-12-04 各节。
 
 起草新变更使用 `/opsx-propose` 工作流，在本环境对应 `openspec-propose` 技能；本轮修订沿用已有变更。proposal 写原因与边界，design 写选型与取舍，specs 按能力组织需求及 Scenario，tasks 给出可执行清单且骨架排第一。每个 Scenario 分为“前置条件 / 操作 / 可观测结果”三段，至少分别覆盖参数非法、无权限、资源不存在和依赖不可达；数值写成可验收的数量、区间、状态码和时限。
 

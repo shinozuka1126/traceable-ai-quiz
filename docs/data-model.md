@@ -32,6 +32,10 @@
 
 实际索引名、varchar 宽度及迁移编号在迁移任务中落实；不得改变这里的关系、版本与唯一性约束。不再以“新增四张表”作为设计约束。
 
+**落地进度（2026-12-04）**：`backend/migrations/004_quiz_core.sql` 已建立 question_papers、generation_runs、generation_slots、generation_attempts、question_items、question_sources、question_checks、question_reviews、question_paper_items 共 9 张表。generation_runs / generation_slots 一并提前落地，因为尝试与题目都以题位为父实体，拆开会留下无可引用父键的中间态。跨班隔离统一用 `(id, class_id)` 组合外键；question_sources 的 handout_id / generation_id / chunk_id 按上文约定只作逻辑关联、不建外键，失效在读取时判定。
+
+`backend/migrations/005_quiz_jobs_eval_audit.sql` 已建立 quiz_prompt_versions、quiz_jobs、request_idempotency、eval_datasets、eval_cases、eval_runs、eval_results、eval_annotations、eval_baselines、audit_events 共 10 张表。两处与上表的命名差异：幂等表的 `key` 在 MySQL 中是保留字，落地为 `idempotency_key`；`eval_runs.baseline_id` 与 `eval_baselines.source_eval_run_id` 互相引用，只保留后者为外键、前者为普通列，避免循环依赖。audit_events 不建班级外键，保证审计记录不随业务数据删除而消失。
+
 ## 关系与删除规则
 
 一个 run 有多个 slot，每个 slot 有多次 attempt，至多一个 accepted item；item 有多条来源、按 revision 累积的 check/review；paper 通过 paper_items 编排题目；eval_run 对固定 dataset 产生 results 与独立 annotations。
