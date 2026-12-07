@@ -19,3 +19,6 @@ check-security:
 
 spec:
 	$(NPM) run spec:validate
+
+deploy:
+	node scripts/deploy.mjs

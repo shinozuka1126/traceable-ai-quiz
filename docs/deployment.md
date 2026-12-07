@@ -28,6 +28,18 @@ Copy-Item .env.example .env
 
 ## 3. 启动
 
+### 3.1 一键自动部署（推荐）
+
+```powershell
+node scripts/deploy.mjs
+```
+
+脚本按顺序执行并逐步打印：预检 `.env`（缺失时调用 `scripts/setup.ps1` 生成）→ 检查 Docker → 校验 Compose 配置 → 构建 api/worker/web → `up -d --wait`（含迁移）→ 轮询 `/api/readyz` 直到 200 → 检查首页 → 输出服务状态与耗时。任一步失败会打印最近 40 行日志并以退出码 1 结束。
+
+常用参数：`--no-build`（沿用现有镜像）、`--timeout=300`（健康等待秒数）。`make deploy` 与 `node scripts/deploy.mjs` 等价。
+
+### 3.2 手工启动
+
 ```powershell
 docker compose --profile platform build
 docker compose --profile platform up -d

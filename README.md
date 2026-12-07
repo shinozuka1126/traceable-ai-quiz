@@ -75,6 +75,9 @@ pwsh scripts/setup.ps1
 #    api/worker 只校验版本并等待迁移成功，web 在 api 健康后最后启动。
 docker compose --profile platform up --build -d --wait
 
+# 3b. 或一条命令自动部署：预检 → 构建 → 启动（含迁移）→ 等 /api/readyz 返回 200。
+node scripts/deploy.mjs
+
 # 4. 探针（免认证）：healthz 只表示进程存活，readyz 检查 MySQL/Qdrant/迁移。
 curl.exe -fsS http://127.0.0.1:18080/api/healthz
 curl.exe -fsS http://127.0.0.1:18080/api/readyz
