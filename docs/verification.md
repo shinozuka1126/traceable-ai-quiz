@@ -3119,3 +3119,46 @@ go test -count=1 -v ./internal/quiz/httpapi -run TestExport
 为受限网络给 `go-security` 阶段补上 `GOPROXY` 构建参数（`Dockerfile` 与 `scripts/go-security.mjs`），与 `go-build` 的既有行为一致；`npm run security:test` **19/19 PASS**。
 
 用 `GOPROXY=https://mirrors.aliyun.com/goproxy/,direct` 复跑 `npm run security:go`（`tmp/acceptance-20261206/security-go-aliyun.log`）：govulncheck 安装成功，但随后访问 `https://vuln.go.dev/index/modules.json.gz` 在 65 秒处连接超时，脚本按约定输出 **RESULT BLOCKED VULN_DB_UNREACHABLE**、exit 2。宿主机直接请求同一 URL 也超时，因此这是外部漏洞数据库不可达，不是代码或镜像配置问题；本轮未沿用历史扫描结果。
+
+## 2026-12-07 真实对话模型端到端与 16 例快速集
+
+配置：真实 DeepSeek 对话通道（`CHAT_BASE_URL=https://api.deepseek.com/v1`、`CHAT_MODEL=deepseek-flash`），嵌入仍为本地 4 维确定性替身（`EMBEDDING_*` 指向 `host.docker.internal:8082`）。因此本轮验证的是**真实对话模型**的出题、自检、审核、发布、导出与重生成；知识库索引/检索的向量质量仍由替身决定，不能据此宣称真实嵌入质量通过。
+
+### 1. 真实组卷端到端（21/21 PASS）
+
+`tmp/acceptance-20261207/real-e2e.mjs`（真实 MySQL/Qdrant + 真实 DeepSeek + 本地嵌入替身）：
+
+```text
+PASS 任务收敛 | status=succeeded accepted=2/2
+ITEM single_choice  stem=根据材料，OSI 参考模型自下而上第三层是（ ）。 answer="C" check=pass
+ITEM true_false     stem=UDP 提供面向连接的可靠传输。          answer=false check=pass
+PASS 逐题审核批准 | approved=2/2
+PASS 发布试卷
+PASS 教师版导出 / 学生版导出不含答案
+PASS 整卷重生成新任务 | 202，返回新的 paper_id
+RESULT PASS
+```
+
+覆盖：管理员/教师/班级创建、讲义上传与真实文本索引、真实模型组卷 2/2 接受、逐题自检通过、审核批准、发布、JSON 两版导出（学生版无答案）、整卷重生成创建新卷；日志 `tmp/acceptance-20261207/real-e2e.log`。
+
+### 2. 16 例快速集（正式门禁 16/16 passed）
+
+首次执行 `npm run eval:quick:real` 暴露两处测试脚本问题，均已修正：
+
+1. **拒答词表漏判**：真实模型回答“资料中没有讲量子计算”，原 `refusalPattern` 只匹配“没有讲到/未找到”等，未覆盖“没有讲”，导致 quick-09 误判。补充“没有讲/未讲/没有涉及/未涉及/没有说明/未说明/没有给出”等常见拒答表述。
+2. **生产脚本先于门禁失败**：引导模式下的正常题按设计拒绝直接给答案（quick-02/04），生产脚本把这类预期行为当失败并以 1 退出，导致后面的 `quick-gate-real.mjs` 根本不执行。现改为“16 例全部执行完即退出 0，质量判定交给正式门禁”；门禁仍要求合并直答结果后 16/16。
+
+复跑结果（`tmp/acceptance-20261207/quick-real-2.log`、`quick-gate.log`）：
+
+```text
+快速集通过：16/16（正常 8/8，拒答 4/4，对抗 4/4）
+{"status":"passed","score":{"total":16,"passed":16},"failed":[],"blockers":[]}
+```
+
+说明：默认引导模式下 quick-02/04 仍会回避直接答案，这是“解题引导”的设计行为；门禁按既有约定用请求级 `mode=direct` 的结果覆盖问答部分。本轮真实模型下 4 个生成类用例均 `accepted` 达标，quick-11/12/14/16 按预期拒绝。
+
+### 3. 仍未验证
+
+- 真实 Embedding API 与真实向量检索质量：当前只有 DeepSeek 对话密钥，DeepSeek 不提供 `/embeddings`；知识库仍用 4 维替身。
+- 100–150 条人工标注与冻结基线：需要人工标注，不能用模型输出替代。
+- `npm run security:go`：`vuln.go.dev` 外部不可达，见上一节。
