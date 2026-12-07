@@ -3098,3 +3098,24 @@ RESULT PASS
 - `GET /quiz/sources` 仅验证已发布/活动代次的过滤与分页参数，未覆盖极端大列表的性能。
 
 **结论**：xk 主线遗留的 4 个契约端点已实现并通过后端集成、真实栈冒烟与三档浏览器回归；`plannedOperations` 清零。真实模型质量仍是独立阻断项，见上文。
+## 2026-12-07 导出 5 MiB 上限实测
+
+任务 6.8 遗留的「超过 5 MiB 导出报错不截断」此前标为未验证，原因是单卷 30 题、题干 1000 字与解析 2000 字的正常生成上限无法自然构造 5 MiB 正文。本次在隔离测试库中直接写入大来源引文，验证导出侧的最后一道防御检查：
+
+```sh
+go test -count=1 -v ./internal/quiz/httpapi -run TestExport
+```
+
+结果 **6/6 PASS**（`tmp/acceptance-20261206/export-5mib.log`）：
+
+- `TestExportRejectsOver5MiBWithoutTruncation`：把 `question_sources.quote` 写为 2,000,000 个汉字（约 6 MB UTF-8），教师版 JSON 导出返回 **422 `EXPORT_LIMIT`**；
+- 响应无 `Content-Disposition` 附件头，正文小于 4 KiB，不是被截断的导出文件；
+- 既有 5 个导出用例（两种格式/两版、未发布 409、来源失效 410、非法参数 422、无敏感片段）仍全部 PASS。
+
+同步更新 [验收矩阵](acceptance.md)：5 MiB 项从未验证改为已验证，汇总为 33 项已验证 / 1 项未验证（真实基线数字）/ 1 项未完成（标注规模）；README 的“出题入口仍关闭、任务 4/6 未完成”过时描述也改为当前组卷链路状态，并补充 `KNOWLEDGE_ENABLED=true` 的 worker 启动要求。
+
+### 依赖扫描复跑
+
+为受限网络给 `go-security` 阶段补上 `GOPROXY` 构建参数（`Dockerfile` 与 `scripts/go-security.mjs`），与 `go-build` 的既有行为一致；`npm run security:test` **19/19 PASS**。
+
+用 `GOPROXY=https://mirrors.aliyun.com/goproxy/,direct` 复跑 `npm run security:go`（`tmp/acceptance-20261206/security-go-aliyun.log`）：govulncheck 安装成功，但随后访问 `https://vuln.go.dev/index/modules.json.gz` 在 65 秒处连接超时，脚本按约定输出 **RESULT BLOCKED VULN_DB_UNREACHABLE**、exit 2。宿主机直接请求同一 URL 也超时，因此这是外部漏洞数据库不可达，不是代码或镜像配置问题；本轮未沿用历史扫描结果。

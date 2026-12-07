@@ -140,3 +140,35 @@ func TestExportHasNoSecrets(t *testing.T) {
 		}
 	}
 }
+
+// 超过 5 MiB 时返回 422 EXPORT_LIMIT，且不返回截断的附件。
+// 常规生成受题干/解析长度限制，无法自然构造该体量；这里直接写入大来源引文，
+// 验证导出侧的最后一道防御检查。
+func TestExportRejectsOver5MiBWithoutTruncation(t *testing.T) {
+	handler, ctx, db := papersDB(t, 1)
+	if code, payload := publish(handler, 1, 1); code != http.StatusOK {
+		t.Fatalf("发布失败: %d %+v", code, payload)
+	}
+	// 2,000,000 个汉字约 6 MB UTF-8，超过 5 MiB 阈值。
+	quote := strings.Repeat("测", 2_000_000)
+	if _, err := db.ExecContext(ctx, `UPDATE question_sources SET quote=? WHERE id='src-1'`, quote); err != nil {
+		t.Fatalf("写入大引文失败: %v", err)
+	}
+	rec := itemRequest(handler, http.MethodGet, exportPath("json", "teacher"), nil)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("超过 5 MiB 应 422，实际 %d（%d 字节）", rec.Code, rec.Body.Len())
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("错误响应不是 JSON: %v", err)
+	}
+	if payload["code"] != "EXPORT_LIMIT" {
+		t.Fatalf("错误码应为 EXPORT_LIMIT，实际 %v", payload["code"])
+	}
+	if disposition := rec.Header().Get("Content-Disposition"); disposition != "" {
+		t.Fatalf("失败时不得返回附件头: %q", disposition)
+	}
+	if rec.Body.Len() > 4096 {
+		t.Fatalf("失败响应不应包含被截断的导出正文，实际 %d 字节", rec.Body.Len())
+	}
+}

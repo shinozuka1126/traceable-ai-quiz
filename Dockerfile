@@ -22,7 +22,9 @@ RUN go test ./... && go vet ./...
 
 # 依赖安全扫描复用同一 GO_IMAGE，扫描器版本固定，避免宿主机 Go 漂移。
 FROM ${GO_IMAGE} AS go-security
-ENV GOTOOLCHAIN=local
+# 受限网络下与 go-build 一样允许切换模块代理，否则 govulncheck 无法安装。
+ARG GOPROXY=https://proxy.golang.org,direct
+ENV GOTOOLCHAIN=local GOPROXY=${GOPROXY}
 # 与 go-build 使用同一版本断言，旧补丁镜像不得进入扫描。
 RUN go version && go version | grep -q 'go version go1\.26\.11 ' || (echo 'GO_TOOLCHAIN_MISMATCH' >&2; exit 1)
 RUN go install golang.org/x/vuln/cmd/govulncheck@v1.9.0

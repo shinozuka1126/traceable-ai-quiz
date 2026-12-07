@@ -225,13 +225,16 @@ export function main() {
   }
 
   const image = config.GO_IMAGE.trim()
+  let local = {}
   if (existsSync('.env')) {
-    const local = parseEnv(readFileSync('.env', 'utf8'))
+    local = parseEnv(readFileSync('.env', 'utf8'))
     const drift = imageDriftError(local, image)
     if (drift) {
       fail(2, 'GO_IMAGE_DRIFT', drift)
     }
   }
+  // 与 Compose 一致：显式环境变量优先，其次 .env，最后模板；未设置时用 Dockerfile 默认。
+  const goProxy = (process.env.GOPROXY ?? local.GOPROXY ?? config.GOPROXY ?? '').trim()
 
   console.log('Go toolchain security scan')
   console.log(`image: ${image}`)
@@ -252,6 +255,7 @@ export function main() {
       'build',
       '--progress=plain',
       ...IMAGE_KEYS.flatMap(key => ['--build-arg', `${key}=${config[key] ?? ''}`]),
+      ...(goProxy ? ['--build-arg', `GOPROXY=${goProxy}`] : []),
       '--build-arg',
       `SCAN_EPOCH=${Date.now()}`,
       '--target',
