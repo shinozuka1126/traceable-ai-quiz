@@ -22,6 +22,8 @@ AI 生成的产物：本组全部代码、规约与文档均由 AI 生成——�
 - 高风险三查记录：`reports/risk-concurrency.md`、`reports/risk-transaction.md`、`reports/risk-authz.md`——内容：用例设计、判据、结果与原始日志
 - 压测脚本与报告：`scripts/bench.mjs` 与 `reports/bench.md`——内容：`GET /api/classes/{class_id}/practice/papers`，C=10、N=300，P95 25.3 ms、655.6 req/s
 - 验证命令编排：`Makefile` 的 `check`/`check-fast`/`check-security`，`scripts/check.mjs`、`scripts/gate.mjs`、`.github/workflows/gate.yml`——内容：规约、契约、Go、前端、骨架容器的步骤编排与 0/1/2 退出码
+- 自动化部署脚本：`scripts/deploy.mjs` 与 `Makefile` 的 `deploy`——内容：预检 `.env`/Docker/Compose → 构建 → `up -d --wait`（含迁移）→ 轮询 `/api/readyz` 与首页 → 失败打印日志并退出 1；实测 21.4 秒，证据 `reports/deploy.md`
+- 持续交付：`.github/workflows/release.yml`——内容：合并到 main 或手动触发后，按 api/worker/web 三个 target 自动构建并推送 GHCR（`:sha` 与 `:latest`），镜像参数取自 `.env.example`
 - 接口契约：`docs/openapi.json`（OpenAPI 3.1）与 `node scripts/sync-openapi.mjs`——内容：路由、schema、鉴权与错误响应，和嵌入副本双向比对
 - 压测与验收脚本：`scripts/practice-acceptance.mjs`、`scripts/risk-concurrency.mjs`、`scripts/risk-transaction.mjs`、`scripts/bench.mjs`——内容：可复跑的判据，不靠人工读代码
 - README：仓库根目录 `README.md`——内容：环境准备、Compose 启动与验证命令
